@@ -17,7 +17,7 @@ STOP_WORDS = {
     "some", "there", "here", "hi", "hello", "hey", "please", "thanks", "thank", "tell",
     "show", "give", "want", "need", "know", "price", "cost", "stock", "available",
     "buy", "order", "item", "product", "shoe", "shoes", "sneaker", "sneakers", "pair",
-    "right", "now", "still", "left", "long", "take", "does", "policy", "store", "shop",
+    "right", "now", "still", "left", "long", "take", "policy", "store", "shop",
     # Russian common stop words
     "и", "в", "на", "с", "по", "о", "у", "к", "от", "за", "из", "не", "что", "как",
     "где", "сколько", "есть", "ли", "или", "а", "но", "это", "этот", "эта", "эти",

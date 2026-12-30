@@ -60,6 +60,7 @@ async def test_bot_error_middleware_sends_friendly_fallback():
 
     middleware = ErrorHandlingMiddleware()
     msg = AsyncMock(spec=Message)
+    msg.answer = AsyncMock()
 
     async def boom(_event, _data):
         raise RuntimeError("Database dropped")

@@ -167,13 +167,16 @@ class SupportEngine:
             )
 
             # Prioritize the stronger domain when user clearly asked one type
-            if intent == IntentType.PRODUCT_INQUIRY and matched_products and len(matched_faqs) > 0:
-                # Keep FAQ only if query mentions shipping/return/warranty/size cues
-                if not any(
+            if (
+                intent == IntentType.PRODUCT_INQUIRY
+                and matched_products
+                and len(matched_faqs) > 0
+                and not any(
                     cue in cleaned_text.lower()
                     for cue in ("ship", "return", "refund", "warranty", "size", "fit", "clean", "pay")
-                ):
-                    matched_faqs = []
+                )
+            ):
+                matched_faqs = []
 
             if not matched_products and not matched_faqs:
                 if auto_escalate:
