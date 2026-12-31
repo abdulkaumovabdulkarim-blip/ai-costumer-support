@@ -231,20 +231,20 @@
 .db-stock-ok { color: var(--ok); font-weight: 600; }
 
 .proof-blocked-row {
-  background: rgba(201, 59, 31, 0.045);
+  background: var(--signal-soft);
   box-shadow: inset 3px 0 0 var(--signal);
 }
 .proof-blocked {
   margin: 0 0 7px;
   font-size: 13px;
-  color: #a62b14;
+  color: var(--signal);
 }
-[data-theme="dark"] .proof-blocked {
-  color: #ff947a;
+[data-theme="light"] .proof-blocked {
+  color: #a62b14;
 }
 
 .proof-final {
-  background: rgba(15, 110, 79, 0.045);
+  background: var(--ok-soft);
   box-shadow: inset 3px 0 0 var(--ok);
 }
 .proof-reply {

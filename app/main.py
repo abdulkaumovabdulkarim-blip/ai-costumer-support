@@ -88,10 +88,10 @@ def create_app() -> FastAPI:
     async def serve_setup() -> FileResponse:
         return FileResponse(STATIC_DIR / "setup.html")
 
-    @app.get("/favicon.svg", include_in_schema=False)
+    @app.get("/favicon.png", include_in_schema=False)
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon() -> FileResponse:
-        return FileResponse(STATIC_DIR / "logo.svg", media_type="image/svg+xml")
+        return FileResponse(STATIC_DIR / "favicon.png", media_type="image/png")
 
     return app
 

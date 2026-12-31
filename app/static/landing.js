@@ -49,12 +49,12 @@ const SCENARIOS = {
 };
 
 function initTheme() {
-  const saved = localStorage.getItem("verity_theme") || "light";
+  const saved = localStorage.getItem("verity_theme_v2") || "dark";
   document.documentElement.setAttribute("data-theme", saved);
   document.getElementById("theme-toggle").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("verity_theme", next);
+    localStorage.setItem("verity_theme_v2", next);
   });
 }
 

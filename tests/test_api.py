@@ -156,7 +156,9 @@ async def test_page_routes_and_logo(client: AsyncClient):
         ("/", "text/html"),
         ("/demo", "text/html"),
         ("/setup", "text/html"),
-        ("/favicon.svg", "image/svg+xml"),
+        ("/favicon.ico", "image/png"),
+        ("/favicon.png", "image/png"),
+        ("/static/logo.png", "image/png"),
     ):
         resp = await client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
