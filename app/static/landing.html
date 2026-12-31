@@ -4,29 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verity — Grounded AI Support for E-Commerce</title>
-  <link rel="icon" type="image/png" href="/static/favicon.png?v=3" />
+  <link rel="icon" type="image/png" href="/static/favicon.png?v=4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/static/tokens.css?v=3" />
-  <link rel="stylesheet" href="/static/landing.css?v=3" />
+  <link rel="stylesheet" href="/static/tokens.css?v=4" />
+  <link rel="stylesheet" href="/static/landing.css?v=4" />
 </head>
-<body>
+<body class="landing-cinema">
+  <!-- Ultra-subtle film grain overlay -->
+  <div class="noise-overlay" aria-hidden="true"></div>
+
   <!-- Sticky Top Navigation -->
   <header class="site-header">
     <div class="container header-inner">
       <a href="/" class="brand-lockup" aria-label="Verity home">
-        <img src="/static/logo.png?v=3" alt="Verity logo" width="30" height="30" />
+        <img src="/static/logo.png?v=4" alt="Verity logo" width="30" height="30" />
         <span>Verity</span>
       </a>
 
       <nav class="header-nav" aria-label="Primary">
         <a href="#how-it-works">How it works</a>
         <a href="#comparison">Guardrails</a>
-        <a href="/setup">Create store</a>
         <a href="/docs" target="_blank" rel="noopener">API Docs</a>
       </nav>
 
@@ -35,8 +37,12 @@
           <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         </button>
-        <a href="/demo" class="btn-outline btn-sm header-cta">
-          Launch Demo
+        <a href="/setup" class="btn-outline btn-sm header-cta-secondary">
+          Create Your Store
+        </a>
+        <a href="/demo" class="btn-solid btn-sm header-cta">
+          Open Live Demo
+          <span aria-hidden="true">→</span>
         </a>
       </div>
     </div>
@@ -45,23 +51,27 @@
   <main>
     <!-- Hero — Above the Fold -->
     <section class="hero">
+      <div class="hero-spotlight" aria-hidden="true"></div>
+      <div class="hero-grid-bg" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow mono">
-            <span class="eyebrow-mark" aria-hidden="true"></span>
+          <p class="eyebrow mono hero-stagger">
+            <span class="eyebrow-pulse" aria-hidden="true"></span>
             AI SUPPORT FOR E-COMMERCE &nbsp;·&nbsp; TELEGRAM + WEB
           </p>
 
           <h1 class="hero-title">
-            AI support that checks your live database — and <em>never</em> invents a price.
+            <span class="reveal-mask"><span class="reveal-line">AI support that checks</span></span>
+            <span class="reveal-mask"><span class="reveal-line">your live database — and</span></span>
+            <span class="reveal-mask"><span class="reveal-line"><em>never</em> invents a price.</span></span>
           </h1>
 
-          <p class="hero-desc">
+          <p class="hero-desc hero-stagger">
             Built for online stores answering repetitive catalog, stock, and shipping questions on Telegram.
             Verity grounds every answer in PostgreSQL, blocks hallucinated numbers automatically, and routes refunds or edge cases straight to a human manager.
           </p>
 
-          <div class="hero-ctas">
+          <div class="hero-ctas hero-stagger">
             <a href="/demo" class="btn-solid btn-lg">
               Open Live Demo
               <span aria-hidden="true">→</span>
@@ -71,93 +81,108 @@
             </a>
           </div>
 
-          <p class="hero-meta mono">
+          <p class="hero-meta mono hero-stagger">
             FastAPI · Aiogram v3 · PostgreSQL · Zero API keys required to try
           </p>
         </div>
 
-        <!-- Interactive Proof Ledger -->
-        <aside class="proof-panel" aria-label="Live grounding verification example">
-          <div class="proof-header">
-            <span class="mono proof-label">LIVE GUARDRAIL TRACE</span>
-            <div class="proof-tabs" role="tablist" aria-label="Example scenarios">
-              <button class="proof-tab active" role="tab" aria-selected="true" data-scenario="oos">Stock check</button>
-              <button class="proof-tab" role="tab" aria-selected="false" data-scenario="price">Price lookup</button>
-              <button class="proof-tab" role="tab" aria-selected="false" data-scenario="refund">Refund</button>
-            </div>
-          </div>
+        <!-- Interactive Telemetry Stage -->
+        <div class="proof-stage hero-stagger">
+          <aside class="proof-panel" id="proof-panel" aria-label="Live grounding verification example">
+            <div class="proof-sheen" aria-hidden="true"></div>
 
-          <div class="proof-body">
-            <div class="proof-step">
-              <span class="proof-step-num mono">01</span>
-              <div>
-                <span class="proof-step-kicker mono">CUSTOMER MESSAGE</span>
-                <p class="proof-quote" id="proof-customer">"Is TrailBlazer GTX in stock right now, and how much?"</p>
+            <div class="proof-header">
+              <div class="proof-title-row">
+                <span class="status-led" aria-hidden="true"></span>
+                <span class="mono proof-label">LIVE GUARDRAIL TRACE</span>
+              </div>
+              <div class="proof-tabs" role="tablist" aria-label="Example scenarios">
+                <span class="proof-tabs-indicator" aria-hidden="true"></span>
+                <button class="proof-tab active" role="tab" aria-selected="true" data-scenario="oos">Stock check</button>
+                <button class="proof-tab" role="tab" aria-selected="false" data-scenario="price">Price lookup</button>
+                <button class="proof-tab" role="tab" aria-selected="false" data-scenario="refund">Refund</button>
               </div>
             </div>
 
-            <div class="proof-step">
-              <span class="proof-step-num mono">02</span>
-              <div>
-                <span class="proof-step-kicker mono">POSTGRESQL RECORD</span>
-                <div class="proof-db-row mono" id="proof-db">
-                  <span id="proof-sku">ACME-TRL-003</span>
-                  <span id="proof-price">$169.50</span>
-                  <span id="proof-stock" class="db-stock-err">0 units</span>
+            <div class="proof-body" id="proof-body">
+              <div class="trace-rail" aria-hidden="true">
+                <div class="trace-beam" id="trace-beam"></div>
+              </div>
+
+              <div class="proof-step" data-step="1">
+                <span class="proof-node mono">01</span>
+                <div class="proof-step-content">
+                  <span class="proof-step-kicker mono">CUSTOMER MESSAGE</span>
+                  <p class="proof-quote" id="proof-customer">"Is TrailBlazer GTX in stock right now, and how much?"</p>
+                </div>
+              </div>
+
+              <div class="proof-step" data-step="2">
+                <span class="proof-node mono">02</span>
+                <div class="proof-step-content">
+                  <span class="proof-step-kicker mono">POSTGRESQL RECORD</span>
+                  <div class="proof-db-row mono" id="proof-db">
+                    <span class="db-col-sku" id="proof-sku">ACME-TRL-003</span>
+                    <span class="db-col-price" id="proof-price">$169.50</span>
+                    <span id="proof-stock" class="db-stock-err">0 units</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="proof-step proof-blocked-row" id="proof-blocked-section" data-step="3">
+                <span class="proof-node node-err mono">03</span>
+                <div class="proof-step-content">
+                  <span class="proof-step-kicker mono signal-text">INTERCEPTED BY VALIDATOR</span>
+                  <p class="proof-blocked">
+                    <span class="glitch-wrap" id="glitch-wrap">
+                      <span class="glitch-text" id="proof-hallucination" data-text='"Yes, TrailBlazer GTX is in stock for $129.00!"'>"Yes, TrailBlazer GTX is in stock for $129.00!"</span>
+                      <span class="strike-bar" aria-hidden="true"></span>
+                    </span>
+                  </p>
+                  <span class="tag-signal err" id="proof-reason">BLOCKED · PRICE &amp; STOCK MISMATCH</span>
+                </div>
+              </div>
+
+              <div class="proof-step proof-final" data-step="4">
+                <span class="proof-node node-ok mono" id="proof-final-num">04</span>
+                <div class="proof-step-content">
+                  <span class="proof-step-kicker mono ok-text">SENT TO CUSTOMER</span>
+                  <p class="proof-reply" id="proof-reply">
+                    TrailBlazer GTX (SKU: ACME-TRL-003) is priced at $169.50, but it is currently out of stock (0 units available). Would you like me to notify a manager?
+                  </p>
                 </div>
               </div>
             </div>
 
-            <div class="proof-step proof-blocked-row" id="proof-blocked-section">
-              <span class="proof-step-num mono">03</span>
-              <div>
-                <span class="proof-step-kicker mono signal-text">INTERCEPTED BY VALIDATOR</span>
-                <p class="proof-blocked">
-                  <s id="proof-hallucination">"Yes, TrailBlazer GTX is in stock for $129.00!"</s>
-                </p>
-                <span class="tag-signal err" id="proof-reason">BLOCKED · PRICE &amp; STOCK MISMATCH</span>
-              </div>
+            <div class="proof-footer">
+              <span class="mono proof-foot-note" id="proof-foot-note">100% deterministic fallback enabled</span>
+              <button type="button" class="btn-outline btn-sm proof-run-btn" id="run-live-proof">
+                Test live API →
+              </button>
             </div>
-
-            <div class="proof-step proof-final">
-              <span class="proof-step-num mono" id="proof-final-num">04</span>
-              <div>
-                <span class="proof-step-kicker mono ok-text">SENT TO CUSTOMER</span>
-                <p class="proof-reply" id="proof-reply">
-                  TrailBlazer GTX (SKU: ACME-TRL-003) is priced at $169.50, but it is currently out of stock (0 units available). Would you like me to notify a manager?
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div class="proof-footer">
-            <span class="mono proof-foot-note" id="proof-foot-note">100% deterministic fallback enabled</span>
-            <button type="button" class="btn-outline btn-sm" id="run-live-proof">
-              Test live API →
-            </button>
-          </div>
-          <div class="proof-live-result mono" id="proof-live-result" hidden></div>
-        </aside>
+            <div class="proof-live-result mono" id="proof-live-result" hidden></div>
+          </aside>
+        </div>
       </div>
     </section>
 
-    <!-- Quantitative Trust Strip (Architectural Hairline Rule) -->
+    <!-- Quantitative Trust Strip -->
     <section class="rule-strip" aria-label="Architecture summary">
       <div class="container strip-grid">
         <div class="strip-cell">
-          <span class="strip-val">0</span>
+          <span class="strip-val mono" data-target="0">0</span>
           <span class="strip-label">Fabricated prices or stock counts permitted</span>
         </div>
         <div class="strip-cell">
-          <span class="strip-val">7</span>
+          <span class="strip-val mono" data-target="7">7</span>
           <span class="strip-label">Structured PostgreSQL tables via SQLAlchemy 2.0</span>
         </div>
         <div class="strip-cell">
-          <span class="strip-val">3</span>
+          <span class="strip-val mono" data-target="3">3</span>
           <span class="strip-label">Swappable LLM modes: OpenAI, Gemini, or Zero-Key Demo</span>
         </div>
         <div class="strip-cell">
-          <span class="strip-val">26</span>
+          <span class="strip-val mono" data-target="26">26</span>
           <span class="strip-label">Automated unit &amp; integration tests passing</span>
         </div>
       </div>
@@ -168,7 +193,10 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow mono">HOW IT WORKS</span>
-          <h2>Three steps from catalog to verified reply.</h2>
+          <h2>
+            <span class="reveal-mask"><span class="reveal-line">Three steps from catalog</span></span>
+            <span class="reveal-mask"><span class="reveal-line">to verified reply.</span></span>
+          </h2>
         </div>
 
         <div class="steps-grid">
@@ -207,7 +235,10 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow mono">WHY IT MATTERS</span>
-          <h2>Generic chatbot vs. Verity grounded engine.</h2>
+          <h2>
+            <span class="reveal-mask"><span class="reveal-line">Generic chatbot vs. Verity</span></span>
+            <span class="reveal-mask"><span class="reveal-line">grounded engine.</span></span>
+          </h2>
           <p class="section-sub">
             Language models are great at conversation and terrible as databases. Separating language from truth removes the risk of promising discounts or stock you don't have.
           </p>
@@ -259,7 +290,9 @@
       <div class="container">
         <div class="section-head">
           <span class="eyebrow mono">TRY IT NOW</span>
-          <h2>Pick how you want to explore.</h2>
+          <h2>
+            <span class="reveal-mask"><span class="reveal-line">Pick how you want to explore.</span></span>
+          </h2>
         </div>
 
         <div class="paths-grid">
@@ -300,7 +333,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="brand-lockup">
-        <img src="/static/logo.png?v=3" alt="Verity logo" width="24" height="24" />
+        <img src="/static/logo.png?v=4" alt="Verity logo" width="24" height="24" />
         <span class="footer-copy">Verity &nbsp;·&nbsp; Portfolio MVP by Abdulkarim</span>
       </div>
       <div class="footer-links mono">
@@ -312,6 +345,8 @@
     </div>
   </footer>
 
-  <script src="/static/landing.js?v=3"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="/static/landing.js?v=4" defer></script>
 </body>
 </html>
