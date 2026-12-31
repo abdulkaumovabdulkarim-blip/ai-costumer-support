@@ -1,10 +1,5 @@
 /* Verity landing — slow fade-up reveals only. */
 (function () {
-  const opt = (document.body.className.match(/opt-([abc])/) || [])[1];
-  document.querySelectorAll(".design-switch a").forEach((a) => {
-    if (a.dataset.opt === opt) a.classList.add("active");
-  });
-
   const hero = document.querySelector(".hero");
   const items = document.querySelectorAll(".reveal");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
