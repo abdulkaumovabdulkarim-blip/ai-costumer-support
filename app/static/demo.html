@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verity Workspace — Live AI Support Demo</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/tokens.css?v=2" />
+  <link rel="stylesheet" href="/static/demo.css?v=2" />
+</head>
+<body>
+  <div class="workspace-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a href="/" class="brand-lockup" title="Back to Verity overview">
+          <img src="/static/logo.svg" alt="Verity logo" width="28" height="28" />
+          <div>
+            <span>Verity</span>
+            <span class="brand-sub">WORKSPACE</span>
+          </div>
+        </a>
+        <button class="sidebar-close" id="sidebar-close" aria-label="Close navigation">✕</button>
+      </div>
+
+      <div class="store-box">
+        <div class="store-box-head">
+          <span class="mono store-kicker">ACTIVE STORE</span>
+          <a href="/setup" class="store-switch-link">Switch →</a>
+        </div>
+        <strong id="sidebar-store-name">Acme Sneakers</strong>
+        <span class="store-industry" id="sidebar-store-industry">Footwear &amp; Apparel</span>
+      </div>
+
+      <nav class="nav-list" aria-label="Workspace navigation">
+        <span class="nav-section-label mono">OPERATIONS</span>
+        <button class="nav-item active" data-view="overview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="inbox">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Unified Inbox</span>
+          <span class="nav-count mono" id="badge-open-convs">0</span>
+        </button>
+        <button class="nav-item" data-view="escalations">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Escalations</span>
+          <span class="nav-count mono signal" id="badge-open-escalations">0</span>
+        </button>
+
+        <span class="nav-section-label mono">SOURCE OF TRUTH</span>
+        <button class="nav-item" data-view="catalog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span>Catalog</span>
+        </button>
+        <button class="nav-item" data-view="faq">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>FAQ Policies</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-channels">
+        <span class="nav-section-label mono">CHANNELS</span>
+        <div class="channel-line">
+          <span class="status-dot warn" id="tg-status-dot"></span>
+          <span>Telegram Bot</span>
+          <span class="mono channel-val" id="tg-status-text">Checking</span>
+        </div>
+        <div class="channel-line">
+          <span class="status-dot ok"></span>
+          <span>Web Simulator</span>
+          <span class="mono channel-val">Live</span>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a href="/setup" class="footer-action">Create your own store</a>
+        <button type="button" class="footer-action" id="btn-reset-demo">Reset Acme demo</button>
+        <a href="/docs" target="_blank" rel="noopener" class="footer-action muted">API Docs (Swagger) ↗</a>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="page-title">Overview</h1>
+            <p id="page-subtitle">Verified AI resolution rate, guardrail rules, and active conversations.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="llm-status mono" id="llm-status-pill" title="Active LLM provider">
+            <span class="status-dot ok" id="llm-dot"></span>
+            <span id="llm-status-text">Checking…</span>
+          </span>
+          <button class="theme-btn" id="theme-toggle" title="Toggle Dark / Light theme" aria-label="Toggle theme">
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </button>
+          <button class="btn-solid btn-sm" id="open-chat-drawer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Test AI Chat</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace-content">
+        <!-- 1. OVERVIEW -->
+        <section class="view active" id="view-overview">
+          <!-- Unified Hairline KPI Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <span class="kpi-label mono">OPEN CONVERSATIONS</span>
+              <span class="kpi-num" id="kpi-open-convs">0</span>
+              <span class="kpi-note" id="kpi-total-convs">0 total threads</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label mono">AI RESOLUTION RATE</span>
+              <span class="kpi-num accent" id="kpi-ai-rate">0%</span>
+              <span class="kpi-note">Grounded in live DB</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label mono">OPEN ESCALATIONS</span>
+              <span class="kpi-num" id="kpi-escalations">0</span>
+              <span class="kpi-note">Queued for manager</span>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label mono">AVG RESPONSE LATENCY</span>
+              <span class="kpi-num" id="kpi-latency">0ms</span>
+              <span class="kpi-note" id="kpi-catalog-summary">0 SKUs indexed</span>
+            </div>
+          </div>
+
+          <div class="overview-main-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Conversation volume</h2>
+                  <p>Incoming vs. AI-handled threads across the last 7 days</p>
+                </div>
+                <div class="chart-legend mono">
+                  <span><i class="legend-swatch incoming"></i>Incoming</span>
+                  <span><i class="legend-swatch resolved"></i>AI / Resolved</span>
+                </div>
+              </div>
+              <div class="chart-wrap" id="volume-chart"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Guardrails &amp; policies</h2>
+                  <p>Deterministic rules checked before every reply</p>
+                </div>
+                <span class="status-inline"><span class="status-dot ok"></span>Enforced</span>
+              </div>
+              <div class="guardrail-list" id="guardrail-list"></div>
+            </section>
+          </div>
+
+          <div class="overview-bottom-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Recent conversations</h2>
+                  <p>Latest inquiries across Telegram and Web Simulator</p>
+                </div>
+                <button class="btn-quiet btn-sm" data-jump="inbox">Open inbox →</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Customer</th>
+                      <th>Subject</th>
+                      <th>Channel</th>
+                      <th>Handler</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-conversations-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>Queries by intent</h2>
+                  <p>Classification breakdown from message log</p>
+                </div>
+              </div>
+              <div class="intent-bars" id="intent-distribution"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 2. UNIFIED INBOX -->
+        <section class="view" id="view-inbox">
+          <div class="inbox-shell">
+            <div class="inbox-list-pane">
+              <div class="inbox-tabs" role="tablist">
+                <button class="tab-btn active" data-conv-filter="all">All</button>
+                <button class="tab-btn" data-conv-filter="open">Open</button>
+                <button class="tab-btn" data-conv-filter="escalated">Escalated</button>
+                <button class="tab-btn" data-conv-filter="resolved">Resolved</button>
+              </div>
+              <div class="pane-search">
+                <input type="search" id="inbox-search" class="field-input" placeholder="Search customer or subject…" />
+              </div>
+              <div class="conv-list" id="conv-list"></div>
+            </div>
+
+            <div class="inbox-thread-pane">
+              <div class="thread-header">
+                <div>
+                  <h2 id="thread-customer-name">Select a conversation</h2>
+                  <p id="thread-meta">Inspect grounded SKUs, intent logs, and reply as a human manager.</p>
+                </div>
+                <div class="thread-actions" id="thread-actions"></div>
+              </div>
+              <div class="thread-messages" id="thread-messages">
+                <div class="empty-state">Choose a thread from the left panel to view the conversation.</div>
+              </div>
+              <form class="thread-composer" id="manager-reply-form">
+                <input type="text" id="manager-reply-input" class="field-input" placeholder="Send a human manager reply…" disabled />
+                <button type="submit" class="btn-solid btn-sm" id="manager-reply-btn" disabled>Send Reply</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ESCALATIONS -->
+        <section class="view" id="view-escalations">
+          <div class="toolbar">
+            <div class="segment-group">
+              <button class="seg-btn active" data-esc-filter="all">All</button>
+              <button class="seg-btn" data-esc-filter="open">Open</button>
+              <button class="seg-btn" data-esc-filter="in_progress">In Progress</button>
+              <button class="seg-btn" data-esc-filter="resolved">Resolved</button>
+            </div>
+          </div>
+          <div class="escalation-grid" id="escalation-list"></div>
+        </section>
+
+        <!-- 4. CATALOG -->
+        <section class="view" id="view-catalog">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <input type="search" id="product-search" class="field-input" placeholder="Search by name, SKU, or category…" />
+              <select id="product-stock-filter" class="field-input stock-select">
+                <option value="">All stock levels</option>
+                <option value="in_stock">In stock (&gt;5)</option>
+                <option value="low_stock">Low stock (1–5)</option>
+                <option value="out_of_stock">Out of stock (0)</option>
+              </select>
+            </div>
+            <button class="btn-solid btn-sm" id="btn-add-product">+ Add Product</button>
+          </div>
+          <div class="panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Availability</th>
+                    <th>Sizes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. FAQ -->
+        <section class="view" id="view-faq">
+          <div class="toolbar">
+            <div class="toolbar-filters">
+              <input type="search" id="faq-search" class="field-input" placeholder="Search FAQ questions, answers, or keywords…" />
+            </div>
+            <button class="btn-solid btn-sm" id="btn-add-faq">+ Add FAQ</button>
+          </div>
+          <div class="faq-list-grid" id="faq-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Slide-Over AI Chat Simulator Drawer -->
+  <div class="drawer-backdrop" id="chat-drawer-backdrop"></div>
+  <aside class="chat-drawer" id="chat-drawer" aria-label="Test AI Support Agent">
+    <div class="drawer-header">
+      <div>
+        <h2>Test AI Support Agent</h2>
+        <p>Live answers grounded in <strong id="drawer-store-name">Acme Sneakers</strong> database.</p>
+      </div>
+      <div class="drawer-header-actions">
+        <button class="btn-quiet btn-sm" id="sim-reset-btn">New chat</button>
+        <button class="theme-btn" id="close-chat-drawer" aria-label="Close drawer">✕</button>
+      </div>
+    </div>
+
+    <div class="quick-prompts" id="quick-prompts">
+      <button class="prompt-btn" data-prompt="How much is the CloudRunner Pro?">CloudRunner price?</button>
+      <button class="prompt-btn" data-prompt="Is TrailBlazer GTX in stock?">TrailBlazer stock?</button>
+      <button class="prompt-btn" data-prompt="What is your return policy?">Return policy?</button>
+      <button class="prompt-btn" data-prompt="I need a refund on my order, connect me to a manager">Refund escalation</button>
+    </div>
+
+    <div class="sim-messages" id="sim-messages"></div>
+
+    <form class="sim-composer" id="sim-form">
+      <input type="text" id="sim-input" class="field-input" placeholder="Ask a customer question…" autocomplete="off" required />
+      <button type="submit" class="btn-solid btn-sm" id="sim-send-btn">Send</button>
+    </form>
+  </aside>
+
+  <!-- Product Modal -->
+  <div class="modal-backdrop" id="product-modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title">
+      <div class="modal-header">
+        <h3 id="product-modal-title">Add Product</h3>
+        <button class="theme-btn" data-close-modal="product-modal-backdrop" aria-label="Close modal">✕</button>
+      </div>
+      <form id="product-form" class="modal-form">
+        <input type="hidden" id="prod-id" />
+        <div class="form-row">
+          <label>SKU *<input type="text" id="prod-sku" class="field-input mono" required placeholder="ACME-RUN-009" /></label>
+          <label>Category *<input type="text" id="prod-category" class="field-input" required placeholder="Running" /></label>
+        </div>
+        <label>Product Name *<input type="text" id="prod-name" class="field-input" required placeholder="Velocity Knit v2" /></label>
+        <div class="form-row">
+          <label>Price *<input type="number" id="prod-price" class="field-input mono" step="0.01" min="0" required /></label>
+          <label>Stock Quantity *<input type="number" id="prod-stock" class="field-input mono" step="1" min="0" required /></label>
+        </div>
+        <label>Sizes / Variants<input type="text" id="prod-sizes" class="field-input" placeholder="US 7, 8, 9, 10, 11" /></label>
+        <label>Description<textarea id="prod-description" class="field-input" rows="3" placeholder="Short product details…"></textarea></label>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline btn-sm" data-close-modal="product-modal-backdrop">Cancel</button>
+          <button type="submit" class="btn-solid btn-sm">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FAQ Modal -->
+  <div class="modal-backdrop" id="faq-modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="faq-modal-title">
+      <div class="modal-header">
+        <h3 id="faq-modal-title">Add FAQ Policy</h3>
+        <button class="theme-btn" data-close-modal="faq-modal-backdrop" aria-label="Close modal">✕</button>
+      </div>
+      <form id="faq-form" class="modal-form">
+        <input type="hidden" id="faq-id" />
+        <label>Category *<input type="text" id="faq-category" class="field-input" required placeholder="Shipping" /></label>
+        <label>Question *<input type="text" id="faq-question" class="field-input" required placeholder="Do you offer student discounts?" /></label>
+        <label>Verified Answer *<textarea id="faq-answer" class="field-input" rows="4" required placeholder="Exact policy wording…"></textarea></label>
+        <label>Keywords<input type="text" id="faq-keywords" class="field-input" placeholder="discount student promo code" /></label>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline btn-sm" data-close-modal="faq-modal-backdrop">Cancel</button>
+          <button type="submit" class="btn-solid btn-sm">Save FAQ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

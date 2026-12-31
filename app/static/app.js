@@ -1,4 +1,4 @@
-/* Acme Support AI — Dashboard Client */
+/* Verity Workspace (/demo) Client */
 
 const state = {
   view: "overview",
@@ -6,19 +6,21 @@ const state = {
   escFilter: "all",
   selectedConvId: null,
   simConversationId: null,
+  storeName: "Acme Sneakers",
+  storeCurrency: "USD",
   products: [],
   faqs: [],
 };
 
 const VIEW_META = {
-  overview: ["Overview", "Real-time view of AI support accuracy, guardrails, and escalations."],
-  inbox: ["Unified Inbox", "Inspect customer threads, grounded product cards, and reply as a manager."],
-  escalations: ["Escalations Queue", "Review unmatched questions, refund requests, and human handoffs."],
-  catalog: ["Product Catalog", "Manage live prices and inventory counts read directly by the AI assistant."],
-  faq: ["FAQ Knowledge Base", "Maintain verified store policies used to ground AI support replies."],
+  overview: ["Overview", "Verified AI resolution rate, guardrail rules, and active conversations."],
+  inbox: ["Unified Inbox", "Inspect customer threads, grounded SKUs, and send manager replies."],
+  escalations: ["Escalations Queue", "Review unmatched questions, refunds, and human handoffs."],
+  catalog: ["Catalog", "Manage live prices and stock counts read directly by the AI engine."],
+  faq: ["FAQ Policies", "Maintain verified store policies used to ground AI answers."],
 };
 
-/* ---------- Utilities ---------- */
+/* ---------- Helpers ---------- */
 function esc(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -28,19 +30,20 @@ function esc(value) {
     .replace(/'/g, "&#39;");
 }
 
-function formatPrice(price, currency = "USD") {
+function formatPrice(price, currency = state.storeCurrency || "USD") {
   const num = Number(price || 0).toFixed(2);
-  return currency.toUpperCase() === "USD" ? `$${num}` : `${num} ${currency}`;
+  const symbols = { USD: "$", EUR: "€", GBP: "£", RUB: "₽" };
+  return symbols[currency.toUpperCase()] ? `${symbols[currency.toUpperCase()]}${num}` : `${num} ${currency}`;
 }
 
-function stockBadge(status, qty) {
+function stockIndicator(status, qty) {
   if (status === "out_of_stock" || qty === 0) {
-    return `<span class="status-chip out_of_stock">Out of stock (0)</span>`;
+    return `<span class="tag-signal err">Out of stock</span>`;
   }
   if (status === "low_stock" || qty <= 5) {
-    return `<span class="status-chip low_stock">Low stock (${qty})</span>`;
+    return `<span class="status-inline"><span class="status-dot low_stock"></span>Low · <span class="mono">${qty}</span></span>`;
   }
-  return `<span class="status-chip in_stock">In stock (${qty})</span>`;
+  return `<span class="status-inline"><span class="status-dot in_stock"></span>In stock · <span class="mono">${qty}</span></span>`;
 }
 
 function renderBoldMarkdown(text) {
@@ -72,17 +75,21 @@ async function api(path, options = {}) {
 
 /* ---------- Theme ---------- */
 function initTheme() {
-  const saved = localStorage.getItem("support_theme") || "light";
+  const saved = localStorage.getItem("verity_theme") || "light";
   document.documentElement.setAttribute("data-theme", saved);
   document.getElementById("theme-toggle").addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("support_theme", next);
+    localStorage.setItem("verity_theme", next);
   });
 }
 
 /* ---------- Navigation ---------- */
+function closeMobileSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebar-backdrop").classList.remove("open");
+}
+
 function switchView(view) {
   state.view = view;
   document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -94,6 +101,7 @@ function switchView(view) {
   const [title, subtitle] = VIEW_META[view] || VIEW_META.overview;
   document.getElementById("page-title").textContent = title;
   document.getElementById("page-subtitle").textContent = subtitle;
+  closeMobileSidebar();
 
   if (view === "overview") loadOverview();
   if (view === "inbox") loadConversations();
@@ -102,27 +110,71 @@ function switchView(view) {
   if (view === "faq") loadFaqs();
 }
 
-/* ---------- Health ---------- */
-async function loadHealth() {
+/* ---------- Store & Health ---------- */
+async function loadStoreAndHealth() {
   try {
-    const data = await api("/api/health");
-    document.getElementById("sidebar-store-name").textContent = data.store_name || "Acme Sneakers";
-    const llmText = data.demo_mode
-      ? "LLM: Demo Mode (Grounded)"
-      : `LLM: ${data.llm_provider.toUpperCase()} Live`;
+    const [health, store] = await Promise.all([api("/api/health"), api("/api/store")]);
+    state.storeName = store.name || health.store_name || "Acme Sneakers";
+    state.storeCurrency = store.currency || "USD";
+
+    document.getElementById("sidebar-store-name").textContent = state.storeName;
+    document.getElementById("sidebar-store-industry").textContent = store.industry || "E-Commerce";
+    document.getElementById("drawer-store-name").textContent = state.storeName;
+
+    const llmText = health.demo_mode
+      ? "MOCK · GROUNDED"
+      : `${health.llm_provider.toUpperCase()} · LIVE`;
     document.getElementById("llm-status-text").textContent = llmText;
 
     const tgDot = document.getElementById("tg-status-dot");
     const tgText = document.getElementById("tg-status-text");
-    if (data.telegram_configured) {
-      tgDot.classList.add("online");
-      tgText.textContent = "Configured";
+    if (health.telegram_configured) {
+      tgDot.className = "status-dot online";
+      tgText.textContent = "Live";
     } else {
-      tgDot.classList.remove("online");
-      tgText.textContent = "Demo / Unset";
+      tgDot.className = "status-dot warn";
+      tgText.textContent = "Unset";
     }
+
+    resetSimulatorChat();
   } catch (err) {
-    document.getElementById("llm-status-text").textContent = "API Offline";
+    document.getElementById("llm-status-text").textContent = "OFFLINE";
+    document.getElementById("llm-dot").className = "status-dot err";
+  }
+}
+
+async function populateQuickPrompts() {
+  const container = document.getElementById("quick-prompts");
+  try {
+    const products = await api("/api/products");
+    const first = products[0];
+    const oos = products.find((p) => p.stock_quantity === 0) || products[1];
+    const chips = [];
+    if (first) {
+      const shortName = first.name.split(" ")[0];
+      chips.push({ label: `${shortName} price?`, prompt: `How much is ${first.name}?` });
+    }
+    if (oos) {
+      const shortOos = oos.name.split(" ")[0];
+      chips.push({ label: `${shortOos} stock?`, prompt: `Is ${oos.name} in stock?` });
+    }
+    chips.push({ label: "Return policy?", prompt: "What is your return policy?" });
+    chips.push({
+      label: "Refund escalation",
+      prompt: "I need a refund on my order, connect me to a manager",
+    });
+
+    container.innerHTML = chips
+      .map(
+        (item) =>
+          `<button class="prompt-btn" data-prompt="${esc(item.prompt)}">${esc(item.label)}</button>`
+      )
+      .join("");
+    container.querySelectorAll(".prompt-btn").forEach((chip) => {
+      chip.addEventListener("click", () => sendSimMessage(chip.dataset.prompt));
+    });
+  } catch {
+    // keep default buttons
   }
 }
 
@@ -135,11 +187,11 @@ async function loadOverview() {
     ]);
 
     document.getElementById("kpi-open-convs").textContent = analytics.open_conversations;
-    document.getElementById("kpi-total-convs").textContent = `${analytics.total_conversations} total`;
+    document.getElementById("kpi-total-convs").textContent = `${analytics.total_conversations} total threads`;
     document.getElementById("kpi-ai-rate").textContent = `${analytics.ai_resolution_rate}%`;
     document.getElementById("kpi-escalations").textContent = analytics.open_escalations;
     document.getElementById("kpi-latency").textContent = `${analytics.avg_response_ms}ms`;
-    document.getElementById("kpi-catalog-summary").textContent = `${analytics.total_products} SKUs`;
+    document.getElementById("kpi-catalog-summary").textContent = `${analytics.total_products} SKUs · ${analytics.total_faqs} FAQs`;
 
     document.getElementById("badge-open-convs").textContent = analytics.open_conversations;
     document.getElementById("badge-open-escalations").textContent = analytics.open_escalations;
@@ -156,11 +208,11 @@ async function loadOverview() {
 function renderVolumeChart(series) {
   const wrap = document.getElementById("volume-chart");
   if (!series.length) {
-    wrap.innerHTML = `<div class="empty-state">No conversation activity yet.</div>`;
+    wrap.innerHTML = `<div class="empty-state">No conversation activity recorded yet.</div>`;
     return;
   }
   const width = 640;
-  const height = 210;
+  const height = 216;
   const padL = 32;
   const padR = 16;
   const padT = 16;
@@ -174,24 +226,19 @@ function renderVolumeChart(series) {
   const linePath = (key) =>
     series.map((d, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(d[key]).toFixed(1)}`).join(" ");
 
-  const areaPath = (key) => {
-    const base = height - padB;
-    return `${linePath(key)} L${toX(series.length - 1).toFixed(1)},${base} L${toX(0).toFixed(1)},${base} Z`;
-  };
-
   const gridLines = [0, 0.5, 1]
     .map((ratio) => {
       const y = (padT + ratio * (height - padT - padB)).toFixed(1);
       const val = Math.round(maxVal * (1 - ratio));
-      return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3"/>
-              <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${val}</text>`;
+      return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" />
+              <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--ink-muted)">${val}</text>`;
     })
     .join("");
 
   const labels = series
     .map(
       (d, i) =>
-        `<text x="${toX(i).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11" fill="var(--text-muted)">${esc(d.label)}</text>`
+        `<text x="${toX(i).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--ink-muted)">${esc(d.label)}</text>`
     )
     .join("");
 
@@ -199,27 +246,19 @@ function renderVolumeChart(series) {
     series
       .map(
         (d, i) =>
-          `<circle cx="${toX(i).toFixed(1)}" cy="${toY(d[key]).toFixed(1)}" r="4" fill="${color}" stroke="var(--surface)" stroke-width="2"><title>${esc(d.date)}: ${d[key]}</title></circle>`
+          `<circle cx="${toX(i).toFixed(1)}" cy="${toY(d[key]).toFixed(1)}" r="3.5" fill="${color}" stroke="var(--surface)" stroke-width="2"><title>${esc(d.date)}: ${d[key]}</title></circle>`
       )
       .join("");
 
   wrap.innerHTML = `
     <svg viewBox="0 0 ${width} ${height}" class="chart-svg" role="img" aria-label="7-day conversation volume chart">
-      <defs>
-        <linearGradient id="incomingGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.24"/>
-          <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.01"/>
-        </linearGradient>
-      </defs>
       ${gridLines}
-      <path d="${areaPath("incoming")}" fill="url(#incomingGrad)"/>
-      <path d="${linePath("incoming")}" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="${linePath("resolved")}" fill="none" stroke="var(--emerald)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-      ${dots("incoming", "var(--primary)")}
-      ${dots("resolved", "var(--emerald)")}
+      <path d="${linePath("resolved")}" fill="none" stroke="var(--ink-muted)" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${linePath("incoming")}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${dots("resolved", "var(--ink-muted)")}
+      ${dots("incoming", "var(--accent)")}
       ${labels}
-    </svg>
-  `;
+    </svg>`;
 }
 
 function renderGuardrails(items) {
@@ -248,7 +287,7 @@ function renderGuardrails(items) {
           method: "PATCH",
           body: JSON.stringify({ enabled: cb.checked }),
         });
-        showToast(`Guardrail updated: ${cb.checked ? "Enabled" : "Disabled"}`);
+        showToast(`${cb.checked ? "Enabled" : "Disabled"} guardrail policy`);
       } catch (err) {
         cb.checked = !cb.checked;
         showToast(err.message, "error");
@@ -260,7 +299,7 @@ function renderGuardrails(items) {
 function renderRecentConversations(items) {
   const body = document.getElementById("recent-conversations-body");
   if (!items.length) {
-    body.innerHTML = `<tr><td colspan="5" class="empty-state">No conversations recorded yet.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="5" class="empty-state">No conversations yet. Open "Test AI Chat" to start one.</td></tr>`;
     return;
   }
   body.innerHTML = items
@@ -269,9 +308,9 @@ function renderRecentConversations(items) {
       <tr class="clickable" data-open-conv="${c.id}">
         <td><strong>${esc(c.customer_name)}</strong></td>
         <td>${esc(c.subject)}</td>
-        <td><span class="status-chip channel">${esc(c.channel === "telegram" ? "Telegram" : "Web Sim")}</span></td>
-        <td><span class="status-chip ${esc(c.handler_type)}">${esc(c.handler_type === "ai" ? "AI Agent" : "Manager")}</span></td>
-        <td><span class="status-chip ${esc(c.status)}">${esc(c.status)}</span></td>
+        <td class="mono">${esc(c.channel === "telegram" ? "telegram" : "web_sim")}</td>
+        <td><span class="status-inline"><span class="status-dot ${esc(c.handler_type)}"></span>${esc(c.handler_type === "ai" ? "AI" : "Human")}</span></td>
+        <td><span class="status-inline"><span class="status-dot ${esc(c.status)}"></span>${esc(c.status)}</span></td>
       </tr>`
     )
     .join("");
@@ -287,7 +326,7 @@ function renderRecentConversations(items) {
 function renderIntentBars(items) {
   const container = document.getElementById("intent-distribution");
   if (!items.length) {
-    container.innerHTML = `<div class="empty-state">No intent data yet.</div>`;
+    container.innerHTML = `<div class="empty-state">No classified intents yet.</div>`;
     return;
   }
   const max = Math.max(1, ...items.map((x) => x.count));
@@ -298,7 +337,7 @@ function renderIntentBars(items) {
         <div class="intent-row">
           <div class="intent-row-top">
             <span>${esc(item.label)}</span>
-            <strong>${item.count}</strong>
+            <strong class="mono">${item.count}</strong>
           </div>
           <div class="intent-bar-bg">
             <div class="intent-bar-fill" style="width:${pct}%"></div>
@@ -320,6 +359,9 @@ async function loadConversations() {
     const list = document.getElementById("conv-list");
     if (!items.length) {
       list.innerHTML = `<div class="empty-state">No conversations match this filter.</div>`;
+      document.getElementById("thread-messages").innerHTML = `<div class="empty-state">Send a test message in "Test AI Chat" to create a thread.</div>`;
+      document.getElementById("manager-reply-input").disabled = true;
+      document.getElementById("manager-reply-btn").disabled = true;
       return;
     }
 
@@ -333,12 +375,13 @@ async function loadConversations() {
         <div class="conv-item ${c.id === state.selectedConvId ? "active" : ""}" data-conv-id="${c.id}">
           <div class="conv-item-top">
             <strong>${esc(c.customer.full_name)}</strong>
-            <span class="status-chip ${esc(c.status)}">${esc(c.status)}</span>
+            <span class="status-inline"><span class="status-dot ${esc(c.status)}"></span>${esc(c.status)}</span>
           </div>
           <div class="conv-item-preview">${esc(c.last_message_preview || c.subject)}</div>
-          <div class="conv-item-meta">
-            <span class="status-chip channel">${esc(c.customer.channel === "telegram" ? "Telegram" : "Web")}</span>
-            <span class="status-chip ${esc(c.handler_type)}">${esc(c.handler_type === "ai" ? "AI" : "Human")}</span>
+          <div class="conv-item-meta mono">
+            <span>${esc(c.customer.channel === "telegram" ? "telegram" : "web_sim")}</span>
+            <span>·</span>
+            <span>${esc(c.handler_type === "ai" ? "AI" : "HUMAN")}</span>
           </div>
         </div>`
       )
@@ -369,11 +412,11 @@ function renderInlineProductCards(products) {
           <div class="mini-product-card">
             <div>
               <strong>${esc(p.name)}</strong>
-              <span class="sku">${esc(p.sku)}${p.sizes ? ` · ${esc(p.sizes)}` : ""}</span>
+              <span class="sku mono">${esc(p.sku)}${p.sizes ? ` · ${esc(p.sizes)}` : ""}</span>
             </div>
             <div>
-              <div class="price">${formatPrice(p.price, p.currency)}</div>
-              ${stockBadge(p.stock_status, p.stock_quantity)}
+              <div class="price mono">${formatPrice(p.price, p.currency)}</div>
+              ${stockIndicator(p.stock_status, p.stock_quantity)}
             </div>
           </div>`
         )
@@ -386,13 +429,13 @@ async function loadConversationDetail(convId) {
     const conv = await api(`/api/conversations/${convId}`);
     document.getElementById("thread-customer-name").textContent = conv.customer.full_name;
     document.getElementById("thread-meta").textContent =
-      `Channel: ${conv.customer.channel} • Handler: ${conv.handler_type.toUpperCase()} • Subject: ${conv.subject}`;
+      `${conv.customer.channel} · handler: ${conv.handler_type} · ${conv.subject}`;
 
     const actions = document.getElementById("thread-actions");
     const nextStatus = conv.status === "resolved" ? "open" : "resolved";
     actions.innerHTML = `
-      <span class="status-chip ${esc(conv.status)}">${esc(conv.status)}</span>
-      <button class="btn-ghost small" id="toggle-conv-status">${nextStatus === "resolved" ? "Mark Resolved" : "Reopen"}</button>
+      <span class="status-inline"><span class="status-dot ${esc(conv.status)}"></span>${esc(conv.status)}</span>
+      <button class="btn-outline btn-sm" id="toggle-conv-status">${nextStatus === "resolved" ? "Mark Resolved" : "Reopen"}</button>
     `;
     document.getElementById("toggle-conv-status").addEventListener("click", async () => {
       try {
@@ -411,9 +454,14 @@ async function loadConversationDetail(convId) {
     const messagesEl = document.getElementById("thread-messages");
     messagesEl.innerHTML = conv.messages
       .map((m) => {
-        const roleLabel = m.sender_role === "assistant" ? "AI Agent" : m.sender_role === "manager" ? "Manager" : conv.customer.full_name;
-        const intentBadge = m.detected_intent ? `<span class="status-chip normal">${esc(m.detected_intent)}</span>` : "";
-        const fbBadge = m.was_fallback ? `<span class="status-chip low_stock">Fallback</span>` : "";
+        const roleLabel =
+          m.sender_role === "assistant"
+            ? "Verity AI"
+            : m.sender_role === "manager"
+              ? "Manager"
+              : conv.customer.full_name;
+        const intentBadge = m.detected_intent ? `<span class="mono">${esc(m.detected_intent)}</span>` : "";
+        const fbBadge = m.was_fallback ? `<span class="tag-signal warn">Fallback</span>` : "";
         return `
           <div class="msg-row ${esc(m.sender_role)}">
             <div class="msg-meta">${esc(roleLabel)} ${intentBadge} ${fbBadge}</div>
@@ -438,31 +486,31 @@ async function loadEscalations() {
     const items = await api(`/api/escalations${params}`);
     const container = document.getElementById("escalation-list");
     if (!items.length) {
-      container.innerHTML = `<div class="card empty-state">No escalations in this queue.</div>`;
+      container.innerHTML = `<div class="panel empty-state">No escalations in this queue.</div>`;
       return;
     }
 
     container.innerHTML = items
       .map(
         (e) => `
-        <div class="card esc-card" data-esc-id="${e.id}">
+        <div class="esc-card" data-esc-id="${e.id}">
           <div class="esc-top">
             <div>
-              <div class="esc-reason">#${e.id} · ${esc(e.reason)}</div>
-              <small style="color:var(--text-muted)">${esc(e.customer.full_name)} (${esc(e.customer.channel)})</small>
+              <div class="esc-reason"><span class="mono">#${e.id}</span> · ${esc(e.reason)}</div>
+              <div class="esc-customer">${esc(e.customer.full_name)} · ${esc(e.customer.channel)}</div>
             </div>
-            <span class="status-chip ${esc(e.priority)}">${esc(e.priority)}</span>
+            <span class="tag-signal ${e.priority === "high" ? "err" : "neutral"}">${esc(e.priority)}</span>
           </div>
           <div class="esc-quote">"${esc(e.trigger_message)}"</div>
-          <input type="text" class="input esc-notes" value="${esc(e.manager_notes || "")}" placeholder="Add manager notes..." />
+          <input type="text" class="field-input esc-notes" value="${esc(e.manager_notes || "")}" placeholder="Add manager notes…" />
           <div class="esc-controls">
-            <select class="input esc-status">
+            <select class="field-input esc-status">
               <option value="open" ${e.status === "open" ? "selected" : ""}>Open</option>
               <option value="in_progress" ${e.status === "in_progress" ? "selected" : ""}>In Progress</option>
               <option value="resolved" ${e.status === "resolved" ? "selected" : ""}>Resolved</option>
             </select>
-            <button class="btn-primary esc-save-btn">Update</button>
-            <button class="btn-ghost esc-jump-btn">Open Inbox</button>
+            <button class="btn-solid btn-sm esc-save-btn">Update</button>
+            <button class="btn-outline btn-sm esc-jump-btn">Open Inbox</button>
           </div>
         </div>`
       )
@@ -500,7 +548,7 @@ async function loadEscalations() {
   }
 }
 
-/* ---------- Product Catalog ---------- */
+/* ---------- Catalog ---------- */
 async function loadProducts() {
   const search = document.getElementById("product-search").value.trim();
   const stock = document.getElementById("product-stock-filter").value;
@@ -520,15 +568,17 @@ async function loadProducts() {
       .map(
         (p) => `
         <tr>
-          <td><code>${esc(p.sku)}</code></td>
+          <td class="mono">${esc(p.sku)}</td>
           <td><strong>${esc(p.name)}</strong></td>
           <td>${esc(p.category)}</td>
-          <td><strong>${formatPrice(p.price, p.currency)}</strong></td>
-          <td>${stockBadge(p.stock_status, p.stock_quantity)}</td>
+          <td class="mono"><strong>${formatPrice(p.price, p.currency)}</strong></td>
+          <td>${stockIndicator(p.stock_status, p.stock_quantity)}</td>
           <td>${esc(p.sizes || "—")}</td>
           <td>
-            <button class="btn-ghost small" data-edit-prod="${p.id}">Edit</button>
-            <button class="btn-ghost small danger" data-del-prod="${p.id}">Delete</button>
+            <div class="table-actions">
+              <button class="btn-quiet btn-sm" data-edit-prod="${p.id}">Edit</button>
+              <button class="btn-quiet btn-sm danger" data-del-prod="${p.id}">Delete</button>
+            </div>
           </td>
         </tr>`
       )
@@ -548,6 +598,7 @@ async function loadProducts() {
           await api(`/api/products/${id}`, { method: "DELETE" });
           showToast("Product deleted");
           loadProducts();
+          populateQuickPrompts();
         } catch (err) {
           showToast(err.message, "error");
         }
@@ -579,21 +630,21 @@ async function loadFaqs() {
     state.faqs = await api(`/api/faq${params}`);
     const container = document.getElementById("faq-list");
     if (!state.faqs.length) {
-      container.innerHTML = `<div class="card empty-state">No FAQ items found.</div>`;
+      container.innerHTML = `<div class="panel empty-state">No FAQ policies found.</div>`;
       return;
     }
     container.innerHTML = state.faqs
       .map(
         (f) => `
-        <div class="card faq-card">
-          <div><span class="status-chip channel">${esc(f.category)}</span></div>
-          <h4>${esc(f.question)}</h4>
+        <article class="faq-card">
+          <span class="faq-cat mono">${esc(f.category)}</span>
+          <h3>${esc(f.question)}</h3>
           <p>${esc(f.answer)}</p>
           <div class="faq-actions">
-            <button class="btn-ghost small" data-edit-faq="${f.id}">Edit</button>
-            <button class="btn-ghost small danger" data-del-faq="${f.id}">Delete</button>
+            <button class="btn-quiet btn-sm" data-edit-faq="${f.id}">Edit</button>
+            <button class="btn-quiet btn-sm danger" data-del-faq="${f.id}">Delete</button>
           </div>
-        </div>`
+        </article>`
       )
       .join("");
 
@@ -606,10 +657,10 @@ async function loadFaqs() {
     container.querySelectorAll("[data-del-faq]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = Number(btn.dataset.delFaq);
-        if (!confirm("Delete this FAQ entry?")) return;
+        if (!confirm("Delete this FAQ policy?")) return;
         try {
           await api(`/api/faq/${id}`, { method: "DELETE" });
-          showToast("FAQ entry deleted");
+          showToast("FAQ policy deleted");
           loadFaqs();
         } catch (err) {
           showToast(err.message, "error");
@@ -622,7 +673,7 @@ async function loadFaqs() {
 }
 
 function openFaqModal(faq = null) {
-  document.getElementById("faq-modal-title").textContent = faq ? "Edit FAQ Entry" : "Add FAQ Entry";
+  document.getElementById("faq-modal-title").textContent = faq ? "Edit FAQ Policy" : "Add FAQ Policy";
   document.getElementById("faq-id").value = faq?.id || "";
   document.getElementById("faq-category").value = faq?.category || "";
   document.getElementById("faq-question").value = faq?.question || "";
@@ -631,7 +682,15 @@ function openFaqModal(faq = null) {
   document.getElementById("faq-modal-backdrop").classList.add("open");
 }
 
-/* ---------- AI Chat Simulator Drawer ---------- */
+/* ---------- AI Chat Drawer ---------- */
+function resetSimulatorChat() {
+  state.simConversationId = null;
+  document.getElementById("sim-messages").innerHTML = `
+    <div class="sim-bubble bot">
+      <div class="sim-text">Connected to <strong>${esc(state.storeName)}</strong>. Ask about live prices, stock availability, store policies, or request a refund to test escalation.</div>
+    </div>`;
+}
+
 function openChatDrawer() {
   document.getElementById("chat-drawer").classList.add("open");
   document.getElementById("chat-drawer-backdrop").classList.add("open");
@@ -668,10 +727,10 @@ async function sendSimMessage(message) {
     botBubble.className = "sim-bubble bot";
 
     const guardStatus = res.escalated
-      ? `<span class="status-chip escalated">Escalated #${res.escalation_id}</span>`
+      ? `<span class="tag-signal err">Escalated #${res.escalation_id}</span>`
       : res.was_fallback
-        ? `<span class="status-chip low_stock">Guardrail Fallback</span>`
-        : `<span class="status-chip in_stock">Grounded OK</span>`;
+        ? `<span class="tag-signal warn">Fallback</span>`
+        : `<span class="tag-signal ok">Verified OK</span>`;
 
     const citedCount = (res.grounded_products?.length || 0) + (res.grounded_faqs?.length || 0);
     const notesHtml = (res.guardrail_notes || []).map((n) => `<div>• ${esc(n)}</div>`).join("");
@@ -681,17 +740,16 @@ async function sendSimMessage(message) {
       ${renderInlineProductCards(res.grounded_products)}
       <details class="inspector-box">
         <summary>
-          <span>AI Inspector</span>
-          <span class="status-chip normal">${esc(res.intent)}</span>
+          <span class="mono">INSPECTOR</span>
+          <span class="mono" style="color:var(--ink-muted)">${esc(res.intent)}</span>
           ${guardStatus}
         </summary>
-        <div class="inspector-grid">
-          <div>Confidence: <strong>${Math.round((res.confidence || 0) * 100)}%</strong> · Latency: <strong>${res.latency_ms}ms</strong></div>
-          <div>Provider: <strong>${esc(res.llm_provider)}</strong> · DB Records Cited: <strong>${citedCount}</strong></div>
+        <div class="inspector-grid mono">
+          <div>confidence=${Math.round((res.confidence || 0) * 100)}% · latency=${res.latency_ms}ms</div>
+          <div>provider=${esc(res.llm_provider)} · db_records_cited=${citedCount}</div>
           ${notesHtml}
         </div>
-      </details>
-    `;
+      </details>`;
     container.appendChild(botBubble);
     container.scrollTop = container.scrollHeight;
     loadOverview();
@@ -702,13 +760,36 @@ async function sendSimMessage(message) {
   }
 }
 
-/* ---------- Wiring ---------- */
+/* ---------- Events ---------- */
 function bindEvents() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
   document.querySelectorAll("[data-jump]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.jump));
+  });
+
+  // Mobile sidebar
+  document.getElementById("mobile-menu-btn").addEventListener("click", () => {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebar-backdrop").classList.add("open");
+  });
+  document.getElementById("sidebar-close").addEventListener("click", closeMobileSidebar);
+  document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileSidebar);
+
+  // Reset demo
+  document.getElementById("btn-reset-demo").addEventListener("click", async () => {
+    if (!confirm("Reset workspace back to the default Acme Sneakers demo data?")) return;
+    try {
+      await api("/api/store/reset-demo", { method: "POST" });
+      showToast("Restored Acme Sneakers demo store");
+      state.selectedConvId = null;
+      await loadStoreAndHealth();
+      await populateQuickPrompts();
+      switchView(state.view);
+    } catch (err) {
+      showToast(err.message, "error");
+    }
   });
 
   // Inbox filters
@@ -720,7 +801,7 @@ function bindEvents() {
       loadConversations();
     });
   });
-  document.getElementById("inbox-search").addEventListener("input", () => loadConversations());
+  document.getElementById("inbox-search").addEventListener("input", loadConversations);
 
   // Manager reply
   document.getElementById("manager-reply-form").addEventListener("submit", async (e) => {
@@ -751,7 +832,7 @@ function bindEvents() {
     });
   });
 
-  // Catalog & FAQ search/modals
+  // Catalog & FAQ
   document.getElementById("product-search").addEventListener("input", loadProducts);
   document.getElementById("product-stock-filter").addEventListener("change", loadProducts);
   document.getElementById("btn-add-product").addEventListener("click", () => openProductModal());
@@ -775,7 +856,7 @@ function bindEvents() {
       stock_quantity: Number(document.getElementById("prod-stock").value),
       sizes: document.getElementById("prod-sizes").value.trim() || null,
       description: document.getElementById("prod-description").value.trim(),
-      currency: "USD",
+      currency: state.storeCurrency || "USD",
       is_active: true,
     };
     try {
@@ -789,6 +870,7 @@ function bindEvents() {
       document.getElementById("product-modal-backdrop").classList.remove("open");
       loadProducts();
       loadOverview();
+      populateQuickPrompts();
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -807,10 +889,10 @@ function bindEvents() {
     try {
       if (id) {
         await api(`/api/faq/${id}`, { method: "PUT", body: JSON.stringify(payload) });
-        showToast("FAQ updated");
+        showToast("FAQ policy updated");
       } else {
         await api("/api/faq", { method: "POST", body: JSON.stringify(payload) });
-        showToast("FAQ added");
+        showToast("FAQ policy added");
       }
       document.getElementById("faq-modal-backdrop").classList.remove("open");
       loadFaqs();
@@ -823,16 +905,7 @@ function bindEvents() {
   document.getElementById("open-chat-drawer").addEventListener("click", openChatDrawer);
   document.getElementById("close-chat-drawer").addEventListener("click", closeChatDrawer);
   document.getElementById("chat-drawer-backdrop").addEventListener("click", closeChatDrawer);
-  document.getElementById("sim-reset-btn").addEventListener("click", () => {
-    state.simConversationId = null;
-    document.getElementById("sim-messages").innerHTML = `
-      <div class="sim-bubble bot">
-        <div class="sim-text">Started a fresh conversation. Ask me about any product, stock level, or store policy!</div>
-      </div>`;
-  });
-  document.querySelectorAll(".prompt-chip").forEach((chip) => {
-    chip.addEventListener("click", () => sendSimMessage(chip.dataset.prompt));
-  });
+  document.getElementById("sim-reset-btn").addEventListener("click", resetSimulatorChat);
   document.getElementById("sim-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const input = document.getElementById("sim-input");
@@ -843,9 +916,14 @@ function bindEvents() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   initTheme();
   bindEvents();
-  loadHealth();
+  await loadStoreAndHealth();
+  await populateQuickPrompts();
   loadOverview();
+
+  if (window.location.hash === "#chat") {
+    openChatDrawer();
+  }
 });

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="Verity logo">
+  <rect width="40" height="40" rx="8" fill="#0F4C3A"/>
+  <!-- Asymmetric precision V prism -->
+  <path d="M9.5 11.5H15L20.5 25.5L26 11.5H30.5L22.6 30.5H17.4L9.5 11.5Z" fill="#FAF9F6"/>
+  <!-- Verified diamond hairline intersecting the right apex -->
+  <path d="M25.5 8.5L29.5 12.5L25.5 16.5L21.5 12.5L25.5 8.5Z" fill="#0F4C3A"/>
+  <path d="M25.5 9.6L28.4 12.5L25.5 15.4L22.6 12.5L25.5 9.6Z" fill="#D4EDE3"/>
+</svg>

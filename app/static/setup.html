@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Your Store — Verity AI Support</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/tokens.css?v=2" />
+  <link rel="stylesheet" href="/static/setup.css?v=2" />
+</head>
+<body>
+  <header class="setup-header">
+    <div class="setup-container header-row">
+      <a href="/" class="brand-lockup">
+        <img src="/static/logo.svg" alt="Verity logo" width="28" height="28" />
+        <span>Verity</span>
+      </a>
+      <div class="header-right">
+        <a href="/demo" class="btn-quiet btn-sm">Back to workspace</a>
+        <button class="theme-btn" id="theme-toggle" aria-label="Toggle theme">
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="setup-container setup-layout">
+    <!-- Left Context Column -->
+    <aside class="setup-rail">
+      <span class="eyebrow mono">STORE BUILDER</span>
+      <h1>Launch your own grounded support assistant.</h1>
+      <p class="rail-desc">
+        Configure your store identity, starter catalog, and FAQ policies in under a minute. Your workspace updates immediately so you can test real AI answers and grab your Telegram bot <code class="mono">.env</code> snippet.
+      </p>
+
+      <ol class="rail-steps">
+        <li>
+          <span class="mono step-n">01</span>
+          <div><strong>Pick a starting point</strong><span>Use an industry preset or start blank.</span></div>
+        </li>
+        <li>
+          <span class="mono step-n">02</span>
+          <div><strong>Set store identity</strong><span>Name, industry, currency, and greeting.</span></div>
+        </li>
+        <li>
+          <span class="mono step-n">03</span>
+          <div><strong>Add products &amp; policies</strong><span>Every price &amp; stock count becomes live truth.</span></div>
+        </li>
+        <li>
+          <span class="mono step-n">04</span>
+          <div><strong>Launch &amp; connect Telegram</strong><span>Test instantly in the workspace or deploy with Docker.</span></div>
+        </li>
+      </ol>
+
+      <div class="rail-note">
+        <span class="mono">NOTE</span>
+        <p>Launching a new store replaces the active demo catalog in this workspace. You can restore <strong>Acme Sneakers</strong> anytime from the sidebar.</p>
+      </div>
+    </aside>
+
+    <!-- Right Form Column -->
+    <section class="setup-main">
+      <!-- Success Panel (hidden until launched) -->
+      <div class="success-banner" id="success-banner" hidden>
+        <div class="success-head">
+          <span class="status-inline"><span class="status-dot ok"></span><strong id="success-title">Store workspace is live</strong></span>
+          <a href="/demo#chat" class="btn-solid btn-sm">Open My Workspace →</a>
+        </div>
+        <p id="success-summary">Your catalog and FAQ policies are loaded and ready to test.</p>
+        <div class="env-block">
+          <div class="env-head">
+            <span class="mono">TELEGRAM BOT .ENV CONFIG</span>
+            <button type="button" class="btn-outline btn-sm" id="copy-env-btn">Copy snippet</button>
+          </div>
+          <pre class="mono" id="env-snippet"></pre>
+        </div>
+      </div>
+
+      <form id="setup-form" class="setup-form">
+        <!-- Step 1: Presets -->
+        <fieldset class="form-section">
+          <legend><span class="mono">01</span> Choose a starting point</legend>
+          <div class="preset-grid" id="preset-grid">
+            <button type="button" class="preset-tile active" data-preset="electronics">
+              <strong>Audio &amp; Tech</strong>
+              <span>Nordic Audio · 4 SKUs, 3 FAQs</span>
+            </button>
+            <button type="button" class="preset-tile" data-preset="skincare">
+              <strong>Skincare Studio</strong>
+              <span>Solis Botanics · 3 SKUs, 3 FAQs</span>
+            </button>
+            <button type="button" class="preset-tile" data-preset="sneakers">
+              <strong>Sneaker Boutique</strong>
+              <span>Acme Sneakers · 8 SKUs, 8 FAQs</span>
+            </button>
+            <button type="button" class="preset-tile" data-preset="custom">
+              <strong>Blank Custom</strong>
+              <span>Start from your own rows</span>
+            </button>
+          </div>
+        </fieldset>
+
+        <!-- Step 2: Store Identity -->
+        <fieldset class="form-section">
+          <legend><span class="mono">02</span> Store identity</legend>
+          <div class="grid-2">
+            <label>
+              Store name *
+              <input type="text" id="store-name" class="field-input" required placeholder="e.g. Nordic Audio" />
+            </label>
+            <label>
+              Industry *
+              <input type="text" id="store-industry" class="field-input" required placeholder="e.g. Consumer Electronics" />
+            </label>
+          </div>
+          <div class="grid-2-narrow">
+            <label>
+              Currency
+              <select id="store-currency" class="field-input mono">
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="RUB">RUB (₽)</option>
+              </select>
+            </label>
+            <label>
+              Welcome message *
+              <input type="text" id="store-welcome" class="field-input" required placeholder="Ask about live prices, stock, warranty, or shipping." />
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Step 3: Products -->
+        <fieldset class="form-section">
+          <div class="section-head-row">
+            <legend><span class="mono">03</span> Starter product catalog</legend>
+            <button type="button" class="btn-outline btn-sm" id="add-product-row">+ Add product</button>
+          </div>
+          <div class="row-col-headers mono" aria-hidden="true">
+            <span>SKU</span>
+            <span>Product name</span>
+            <span>Category</span>
+            <span>Price</span>
+            <span>Stock</span>
+            <span></span>
+          </div>
+          <div class="rows-stack" id="product-rows"></div>
+        </fieldset>
+
+        <!-- Step 4: FAQs -->
+        <fieldset class="form-section">
+          <div class="section-head-row">
+            <legend><span class="mono">04</span> Store FAQ policies</legend>
+            <button type="button" class="btn-outline btn-sm" id="add-faq-row">+ Add FAQ</button>
+          </div>
+          <div class="rows-stack" id="faq-rows"></div>
+        </fieldset>
+
+        <div class="submit-bar">
+          <span class="submit-note">All prices and inventory counts are validated deterministically.</span>
+          <button type="submit" class="btn-solid btn-lg" id="launch-btn">
+            Create Store &amp; Open Workspace →
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/static/setup.js?v=2"></script>
+</body>
+</html>
