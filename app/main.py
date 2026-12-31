@@ -80,6 +80,11 @@ def create_app() -> FastAPI:
     async def serve_landing() -> FileResponse:
         return FileResponse(STATIC_DIR / "landing.html")
 
+    @app.get("/design/{option}", include_in_schema=False)
+    async def serve_design_option(option: str) -> FileResponse:
+        pages = {"a": "landing.html", "b": "design-b.html", "c": "design-c.html"}
+        return FileResponse(STATIC_DIR / pages.get(option.lower(), "landing.html"))
+
     @app.get("/demo", include_in_schema=False)
     async def serve_demo() -> FileResponse:
         return FileResponse(STATIC_DIR / "demo.html")

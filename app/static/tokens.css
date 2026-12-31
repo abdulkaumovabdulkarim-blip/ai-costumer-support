@@ -346,3 +346,6 @@ textarea:focus-visible {
   color: #fff;
   border-color: var(--signal);
 }
+
+/* Transparent logo is white; darken it on light theme */
+html[data-theme="light"] .brand-lockup img { filter: brightness(0.2) saturate(1.5); }
