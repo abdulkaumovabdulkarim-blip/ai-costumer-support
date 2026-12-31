@@ -15,6 +15,7 @@ from app.db.models import (
     GuardrailSetting,
     Message,
     Product,
+    StoreProfile,
     utc_now,
 )
 from app.db.session import dispose_engine, get_session_factory, init_db
@@ -190,9 +191,156 @@ DEFAULT_GUARDRAILS = [
 ]
 
 
+DEFAULT_STORE_PROFILE = {
+    "name": "Acme Sneakers",
+    "industry": "Footwear & Apparel",
+    "currency": "USD",
+    "welcome_message": "Ask about live prices, stock availability, sizing, shipping, or returns.",
+}
+
+PRESET_STORES = {
+    "sneakers": {
+        **DEFAULT_STORE_PROFILE,
+        "products": DEMO_PRODUCTS,
+        "faqs": DEMO_FAQS,
+    },
+    "electronics": {
+        "name": "Nordic Audio",
+        "industry": "Consumer Electronics",
+        "currency": "USD",
+        "welcome_message": "Ask about headphone specs, live pricing, stock levels, warranty, or shipping.",
+        "products": [
+            {
+                "sku": "NA-HP-101",
+                "name": "Fjord Studio ANC",
+                "category": "Headphones",
+                "description": "Wireless over-ear headphones with 42-hour battery and adaptive active noise cancellation.",
+                "price": Decimal("299.00"),
+                "currency": "USD",
+                "stock_quantity": 14,
+                "sizes": "Obsidian, Sand",
+            },
+            {
+                "sku": "NA-EB-204",
+                "name": "Pulse Mini Earbuds",
+                "category": "Earbuds",
+                "description": "Compact IPX5 sweat-resistant earbuds with USB-C fast charging case.",
+                "price": Decimal("129.00"),
+                "currency": "USD",
+                "stock_quantity": 3,
+                "sizes": "Graphite, Pearl",
+            },
+            {
+                "sku": "NA-SP-302",
+                "name": "Monolith Desk Speaker",
+                "category": "Speakers",
+                "description": "Anodized aluminum stereo monitor speaker with lossless optical input.",
+                "price": Decimal("389.00"),
+                "currency": "USD",
+                "stock_quantity": 0,
+                "sizes": "Matte Black",
+            },
+            {
+                "sku": "NA-AC-410",
+                "name": "Braided USB-C DAC Cable",
+                "category": "Accessories",
+                "description": "2m shielded audio cable supporting 24-bit/192kHz playback.",
+                "price": Decimal("39.00"),
+                "currency": "USD",
+                "stock_quantity": 40,
+                "sizes": "2m",
+            },
+        ],
+        "faqs": [
+            {
+                "category": "Warranty",
+                "question": "How long is the hardware warranty?",
+                "answer": "All Nordic Audio headphones and speakers include a 2-year manufacturer warranty covering battery and driver defects.",
+                "keywords": "warranty repair guarantee battery 2 year",
+            },
+            {
+                "category": "Shipping",
+                "question": "When do orders ship?",
+                "answer": "Orders placed before 2 PM ship the same business day with free tracked shipping on orders over $150.",
+                "keywords": "shipping delivery dispatch same day free",
+            },
+            {
+                "category": "Returns",
+                "question": "Can I test headphones and return them?",
+                "answer": "Yes, you have 30 days to return audio gear in original condition with all accessories for a full refund.",
+                "keywords": "return refund trial 30 days policy",
+            },
+        ],
+    },
+    "skincare": {
+        "name": "Solis Botanics",
+        "industry": "Skincare & Beauty",
+        "currency": "USD",
+        "welcome_message": "Ask about ingredients, live prices, stock status, routines, or shipping.",
+        "products": [
+            {
+                "sku": "SB-SR-01",
+                "name": "Vitamin C Brightening Serum",
+                "category": "Serums",
+                "description": "15% stabilized L-ascorbic acid serum with ferulic acid for daily glow.",
+                "price": Decimal("48.00"),
+                "currency": "USD",
+                "stock_quantity": 27,
+                "sizes": "30 ml",
+            },
+            {
+                "sku": "SB-CR-02",
+                "name": "Ceramide Barrier Cream",
+                "category": "Moisturizers",
+                "description": "Fragrance-free restorative moisturizer formulated for sensitive skin.",
+                "price": Decimal("42.00"),
+                "currency": "USD",
+                "stock_quantity": 2,
+                "sizes": "50 ml",
+            },
+            {
+                "sku": "SB-SP-03",
+                "name": "Mineral Daily SPF 50",
+                "category": "Sun Care",
+                "description": "Non-nano zinc oxide sunscreen with zero white cast and satin finish.",
+                "price": Decimal("36.00"),
+                "currency": "USD",
+                "stock_quantity": 0,
+                "sizes": "50 ml",
+            },
+        ],
+        "faqs": [
+            {
+                "category": "Ingredients",
+                "question": "Are your formulas fragrance-free and vegan?",
+                "answer": "Every Solis Botanics formula is 100% vegan, cruelty-free, dermatologist-tested, and free from synthetic fragrance.",
+                "keywords": "vegan fragrance sensitive ingredients cruelty free",
+            },
+            {
+                "category": "Shipping",
+                "question": "How long does delivery take?",
+                "answer": "Standard delivery takes 2–4 business days and is complimentary on orders over $60.",
+                "keywords": "shipping delivery time free cost",
+            },
+            {
+                "category": "Returns",
+                "question": "What if a product doesn't suit my skin?",
+                "answer": "Contact us within 30 days of delivery for a free exchange or full refund, even if the bottle is gently used.",
+                "keywords": "return refund exchange sensitive reaction 30 days",
+            },
+        ],
+    },
+}
+
+
 async def seed_database(session: AsyncSession, include_demo_conversations: bool = True) -> dict[str, int]:
-    """Idempotently seed products, FAQs, guardrail settings, and demo conversations."""
+    """Idempotently seed store profile, products, FAQs, guardrail settings, and demo conversations."""
     counts = {"products": 0, "faqs": 0, "guardrails": 0, "conversations": 0}
+
+    # 0. Store profile
+    existing_profile = await session.scalar(select(StoreProfile).limit(1))
+    if existing_profile is None:
+        session.add(StoreProfile(**DEFAULT_STORE_PROFILE))
 
     # 1. Guardrail settings
     for item in DEFAULT_GUARDRAILS:

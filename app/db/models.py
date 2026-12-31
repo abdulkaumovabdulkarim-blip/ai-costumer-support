@@ -149,6 +149,25 @@ class Escalation(Base):
     customer: Mapped[Customer] = relationship(back_populates="escalations")
 
 
+class StoreProfile(Base):
+    __tablename__ = "store_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), default="Acme Sneakers", nullable=False)
+    industry: Mapped[str] = mapped_column(
+        String(80), default="Footwear & Apparel", nullable=False
+    )
+    currency: Mapped[str] = mapped_column(String(8), default="USD", nullable=False)
+    welcome_message: Mapped[str] = mapped_column(
+        Text,
+        default="Ask about live prices, stock availability, sizing, shipping, or returns.",
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
 class GuardrailSetting(Base):
     __tablename__ = "guardrail_settings"
 
