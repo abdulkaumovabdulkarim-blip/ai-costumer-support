@@ -1,7 +1,8 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -14,17 +15,31 @@ from app.logging_config import setup_logging
 
 STATIC_DIR = Path(__file__).parent / "static"
 
+_init_lock = asyncio.Lock()
+_initialized = False
+
+
+async def _ensure_initialized() -> None:
+    global _initialized
+    if _initialized:
+        return
+    async with _init_lock:
+        if _initialized:
+            return
+        settings = get_settings()
+        setup_logging(settings.log_level)
+        await init_db()
+        # Auto-seed only when running local/demo SQLite with empty DB
+        if settings.database_url.startswith("sqlite"):
+            factory = get_session_factory()
+            async with factory() as session:
+                await seed_database(session, include_demo_conversations=True)
+        _initialized = True
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    settings = get_settings()
-    setup_logging(settings.log_level)
-    await init_db()
-    # Auto-seed only when running local zero-config SQLite demo with empty DB
-    if settings.database_url.startswith("sqlite"):
-        factory = get_session_factory()
-        async with factory() as session:
-            await seed_database(session, include_demo_conversations=True)
+    await _ensure_initialized()
     yield
     await dispose_engine()
 
@@ -40,6 +55,12 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def ensure_db_ready(request: Request, call_next):
+        if request.url.path.startswith("/api/"):
+            await _ensure_initialized()
+        return await call_next(request)
 
     register_exception_handlers(app)
 
@@ -57,6 +78,10 @@ def create_app() -> FastAPI:
     @app.get("/", include_in_schema=False)
     async def serve_dashboard() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon() -> Response:
+        return Response(status_code=204)
 
     return app
 

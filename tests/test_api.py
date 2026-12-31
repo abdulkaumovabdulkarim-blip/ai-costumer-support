@@ -134,3 +134,18 @@ async def test_guardrail_toggle_and_escalation_update(client: AsyncClient):
     assert upd.status_code == 200
     assert upd.json()["status"] == "resolved"
     assert upd.json()["resolved_at"] is not None
+
+
+def test_vercel_config_defaults_and_postgres_normalization(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    vercel_settings = Settings(_env_file=None)
+    assert vercel_settings.database_url == "sqlite+aiosqlite:////tmp/support_demo.db"
+
+    pg_settings = Settings(_env_file=None, database_url="postgres://user:pass@host:5432/db")
+    assert pg_settings.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
+
+    pg_settings2 = Settings(_env_file=None, database_url="postgresql://user:pass@host:5432/db")
+    assert pg_settings2.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
