@@ -149,3 +149,71 @@ def test_vercel_config_defaults_and_postgres_normalization(monkeypatch):
 
     pg_settings2 = Settings(_env_file=None, database_url="postgresql://user:pass@host:5432/db")
     assert pg_settings2.database_url == "postgresql+asyncpg://user:pass@host:5432/db"
+
+
+async def test_page_routes_and_logo(client: AsyncClient):
+    for path, expected_ct in (
+        ("/", "text/html"),
+        ("/demo", "text/html"),
+        ("/setup", "text/html"),
+        ("/favicon.svg", "image/svg+xml"),
+    ):
+        resp = await client.get(path)
+        assert resp.status_code == 200, f"{path} returned {resp.status_code}"
+        assert expected_ct in resp.headers.get("content-type", "")
+
+
+async def test_store_setup_and_reset_demo(client: AsyncClient):
+    # Initial default store is Acme Sneakers
+    get_resp = await client.get("/api/store")
+    assert get_resp.status_code == 200
+    assert get_resp.json()["name"] == "Acme Sneakers"
+
+    # Launch custom Nordic Audio store
+    setup_resp = await client.post(
+        "/api/store/setup",
+        json={
+            "name": "Nordic Audio",
+            "industry": "Consumer Electronics",
+            "currency": "USD",
+            "welcome_message": "Ask about headphones and warranty.",
+            "preset": "custom",
+            "products": [
+                {
+                    "sku": "NA-HP-101",
+                    "name": "Fjord Studio ANC",
+                    "category": "Headphones",
+                    "description": "Wireless ANC headphones",
+                    "price": "299.00",
+                    "stock_quantity": 7,
+                }
+            ],
+            "faqs": [
+                {
+                    "category": "Warranty",
+                    "question": "How long is warranty?",
+                    "answer": "All headphones include a 2-year warranty.",
+                    "keywords": "warranty repair",
+                }
+            ],
+        },
+    )
+    assert setup_resp.status_code == 200
+    setup_data = setup_resp.json()
+    assert setup_data["store"]["name"] == "Nordic Audio"
+    assert setup_data["products_count"] == 1
+    assert "Nordic Audio" in setup_data["env_snippet"]
+
+    # Chat simulator immediately answers with the custom product
+    sim_resp = await client.post(
+        "/api/chat/simulate",
+        json={"message": "How much is Fjord Studio ANC?"},
+    )
+    assert sim_resp.status_code == 200
+    assert "$299.00" in sim_resp.json()["reply"]
+
+    # Reset back to Acme Sneakers demo
+    reset_resp = await client.post("/api/store/reset-demo")
+    assert reset_resp.status_code == 200
+    assert reset_resp.json()["name"] == "Acme Sneakers"
+    assert reset_resp.json()["products_count"] == 8
