@@ -81,10 +81,20 @@ img { display: block; }
 }
 .header-nav .nav-cta:hover { border-color: var(--accent); }
 
+.global-sphere {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+main, .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---------- Hero ---------- */
 .hero {
   position: relative;
-  overflow: hidden;
   min-height: calc(100svh - 68px);
   display: flex;
   flex-direction: column;
@@ -92,12 +102,6 @@ img { display: block; }
   justify-content: center;
   text-align: center;
   padding: 96px 24px 120px;
-}
-.hero-canvas {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
 }
 .hero-content {
   position: relative;

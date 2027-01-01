@@ -1,10 +1,11 @@
 /**
- * ParticleSphere — Interactive 3D particle sphere built with Three.js.
+ * ParticleSphere — Liquid water-droplet 3D particle sphere on Three.js.
  * Features:
- * - Smooth world-space cursor following on z = 0 plane (lerp 0.05) + subtle velocity tilt
- * - Points + custom ShaderMaterial with tight, smooth 3D Simplex Noise waves
- * - Light-theme tuned NormalBlending (alpha 0.25–0.45), deep slate (#1e293b) + accent blue (#0284c7)
- * - Responsive density, ResizeObserver, pointer-events: none, clean dispose()
+ * - Fixed full-viewport canvas: follows the cursor anywhere on the site
+ * - Liquid droplet physics in GLSL: velocity-driven squash & stretch, viscous trailing drag,
+ *   and surface ripples that gently settle when at rest
+ * - Crisp, well-defined particles in deep slate (#1e293b) + accent blue (#0284c7)
+ * - Continuous idle rotation + subtle breathing, ResizeObserver, pointer-events: none, clean dispose()
  */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
@@ -13,9 +14,12 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uPixelRatio;
   uniform vec3 uMouse;
   uniform float uMouseActive;
+  uniform vec3 uVelocity;
+  uniform float uSpeed;
   uniform float uPointSize;
 
   attribute float aScale;
+  attribute float aRandom;
 
   varying float vNoise;
   varying float vHover;
@@ -88,17 +92,40 @@ const VERTEX_SHADER = /* glsl */ `
   void main() {
     vec3 dir = normalize(position);
 
-    // Smooth, tight 3D Simplex Noise wave preserving a crisp sphere silhouette
-    float n = snoise(dir * 1.15 + vec3(uTime * 0.14, uTime * 0.1, -uTime * 0.08));
-    float detail = snoise(dir * 2.1 - vec3(uTime * 0.07)) * 0.18;
-    float wave = (n + detail) * 0.095;
+    // Organic idle liquid undulation
+    float n = snoise(dir * 1.15 + vec3(uTime * 0.18, uTime * 0.12, -uTime * 0.1));
+    float detail = snoise(dir * 2.1 - vec3(uTime * 0.09)) * 0.2;
+    float wave = (n + detail) * 0.11;
 
-    // Gentle cursor-localized relief
+    vec3 displaced = position + dir * wave;
+
+    // Liquid droplet physics when swimming through water
+    float speed = clamp(uSpeed, 0.0, 1.4);
+    if (speed > 0.001) {
+      vec3 velDir = normalize(uVelocity);
+      float along = dot(displaced, velDir);
+      vec3 parallel = velDir * along;
+      vec3 perp = displaced - parallel;
+
+      // Volume-preserving squash & stretch along motion axis
+      float stretch = 1.0 + speed * 0.26;
+      float squash = 1.0 / sqrt(stretch);
+      displaced = parallel * stretch + perp * squash;
+
+      // Viscous trailing drag: back of droplet lags softly behind
+      float tailMask = smoothstep(0.35, -0.95, dot(dir, velDir));
+      float lag = (0.14 + aRandom * 0.12) * speed * tailMask;
+      displaced -= velDir * lag;
+
+      // Gentle water-surface ripple traveling across the droplet
+      float ripple = sin(dot(dir, velDir) * 5.5 - uTime * 5.0 + aRandom * 1.2) * 0.055 * speed;
+      displaced += dir * ripple;
+    }
+
+    // Subtle cursor-localized relief
     float distToMouse = distance(dir, normalize(uMouse + vec3(0.0001)));
     float hover = exp(-distToMouse * distToMouse * 4.8) * uMouseActive;
-    float relief = hover * 0.11;
-
-    vec3 displaced = position + dir * (wave + relief);
+    displaced += dir * (hover * 0.09);
 
     vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -107,7 +134,7 @@ const VERTEX_SHADER = /* glsl */ `
     gl_PointSize = clamp(size, 2.4, 13.0);
 
     vNoise = n * 0.5 + 0.5;
-    vHover = hover;
+    vHover = hover + speed * 0.25;
     vDepth = smoothstep(-2.0, 2.0, displaced.z);
   }
 `;
@@ -149,6 +176,11 @@ export class ParticleSphere {
     this.tiltY = 0;
     this.targetRotX = 0;
     this.targetRotY = 0;
+
+    this.smoothVelocity = new THREE.Vector3(0, 0, 0);
+    this.localVelocity = new THREE.Vector3(0, 0, 0);
+    this.invQuat = new THREE.Quaternion();
+
     this.mouseTarget = new THREE.Vector3(0, 0, 1);
     this.mouseCurrent = new THREE.Vector3(0, 0, 1);
     this.mouseActiveTarget = 0;
@@ -200,8 +232,9 @@ export class ParticleSphere {
 
     const positions = new Float32Array(count * 3);
     const scales = new Float32Array(count);
+    const randoms = new Float32Array(count);
 
-    // Dense Fibonacci sphere with minimal radial jitter for a crisp silhouette
+    // Fibonacci sphere distribution with minimal jitter
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < count; i++) {
       const y = 1 - (i / (count - 1)) * 2;
@@ -214,11 +247,13 @@ export class ParticleSphere {
       positions[i * 3 + 2] = Math.sin(theta) * r * radius * jitter;
 
       scales[i] = 0.65 + Math.random() * 0.65;
+      randoms[i] = Math.random();
     }
 
     this.geometry = new THREE.BufferGeometry();
     this.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     this.geometry.setAttribute("aScale", new THREE.BufferAttribute(scales, 1));
+    this.geometry.setAttribute("aRandom", new THREE.BufferAttribute(randoms, 1));
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX_SHADER,
@@ -231,6 +266,8 @@ export class ParticleSphere {
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         uMouse: { value: new THREE.Vector3(0, 0, 1) },
         uMouseActive: { value: 0 },
+        uVelocity: { value: new THREE.Vector3(0, 0, 0) },
+        uSpeed: { value: 0 },
         uPointSize: { value: isMobile ? 7.2 : 8.5 },
         uColorA: { value: new THREE.Color("#0284c7") }, // Accent blue (matches "never")
         uColorB: { value: new THREE.Color("#1e293b") }, // Deep slate graphite
@@ -244,13 +281,13 @@ export class ParticleSphere {
 
   _bindEvents() {
     this._onPointerMove = (e) => {
-      const rect = this.container.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+      const width = window.innerWidth || 1;
+      const height = window.innerHeight || 1;
 
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      const nx = (e.clientX / width) * 2 - 1;
+      const ny = -(e.clientY / height) * 2 + 1;
 
-      // Project [-1, 1] cursor coordinates to world-space on z = 0 plane
+      // Project [-1, 1] viewport cursor coordinates to world-space on z = 0 plane
       const vFov = THREE.MathUtils.degToRad(this.camera.fov);
       const viewHeight = 2 * Math.tan(vFov / 2) * this.camera.position.z;
       const viewWidth = viewHeight * this.camera.aspect;
@@ -258,8 +295,8 @@ export class ParticleSphere {
       this.targetPosX = nx * (viewWidth * 0.5);
       this.targetPosY = ny * (viewHeight * 0.5);
 
-      this.targetRotY = nx * 0.32;
-      this.targetRotX = -ny * 0.24;
+      this.targetRotY = nx * 0.3;
+      this.targetRotX = -ny * 0.22;
       this.mouseTarget.set(nx, ny, 0.85).normalize();
       this.mouseActiveTarget = 1;
     };
@@ -303,11 +340,19 @@ export class ParticleSphere {
     const elapsed = this.clock.getElapsedTime();
     this.material.uniforms.uTime.value = elapsed;
 
-    // Smooth inertial follow on z = 0 plane (lerp 0.05)
-    const dx = this.targetPosX - this.points.position.x;
-    const dy = this.targetPosY - this.points.position.y;
-    this.points.position.x += dx * 0.05;
-    this.points.position.y += dy * 0.05;
+    // Smooth inertial follow on z = 0 plane (lerp 0.045 — viscous water feel)
+    const prevX = this.points.position.x;
+    const prevY = this.points.position.y;
+    const dx = this.targetPosX - prevX;
+    const dy = this.targetPosY - prevY;
+    this.points.position.x += dx * 0.045;
+    this.points.position.y += dy * 0.045;
+
+    // Compute smoothed world velocity for liquid droplet deformation
+    const vx = (this.points.position.x - prevX) / Math.max(delta, 0.008);
+    const vy = (this.points.position.y - prevY) / Math.max(delta, 0.008);
+    this.smoothVelocity.x += (vx - this.smoothVelocity.x) * 0.1;
+    this.smoothVelocity.y += (vy - this.smoothVelocity.y) * 0.1;
 
     // Continuous autonomous rotation & gentle breathing even at rest
     this.baseRotY += delta * 0.25;
@@ -323,6 +368,12 @@ export class ParticleSphere {
 
     this.points.rotation.y = this.baseRotY + this.tiltY;
     this.points.rotation.x = baseRotX + this.tiltX;
+
+    // Transform world velocity into sphere's local space so squash/stretch aligns with motion
+    this.invQuat.copy(this.points.quaternion).invert();
+    this.localVelocity.copy(this.smoothVelocity).applyQuaternion(this.invQuat);
+    this.material.uniforms.uVelocity.value.copy(this.localVelocity);
+    this.material.uniforms.uSpeed.value = Math.min(this.smoothVelocity.length() * 0.22, 1.4);
 
     this.mouseCurrent.lerp(this.mouseTarget, 0.05);
     this.mouseActiveCurrent += (this.mouseActiveTarget - this.mouseActiveCurrent) * 0.05;
