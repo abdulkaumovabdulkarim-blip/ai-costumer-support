@@ -103,8 +103,8 @@ const VERTEX_SHADER = /* glsl */ `
     vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float size = uPointSize * aScale * uPixelRatio * (3.6 / max(-mvPosition.z, 1.0));
-    gl_PointSize = clamp(size, 1.2, 7.5);
+    float size = uPointSize * aScale * uPixelRatio * (3.8 / max(-mvPosition.z, 1.0));
+    gl_PointSize = clamp(size, 2.4, 13.0);
 
     vNoise = n * 0.5 + 0.5;
     vHover = hover;
@@ -125,10 +125,10 @@ const FRAGMENT_SHADER = /* glsl */ `
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
 
-    float strength = pow(1.0 - smoothstep(0.0, 0.5, d), 1.6);
+    // Crisp, well-defined circular dot with subtle anti-aliased edge
+    float strength = smoothstep(0.5, 0.26, d);
     vec3 color = mix(uColorB, uColorA, clamp(vNoise * 0.72 + vHover * 0.3, 0.0, 1.0));
-    // Keep alpha in subtle 0.25–0.45 range so hero typography stays crisp
-    float alpha = strength * uOpacity * (0.62 + 0.38 * vDepth);
+    float alpha = strength * uOpacity * (0.58 + 0.42 * vDepth);
 
     gl_FragColor = vec4(color, alpha);
   }
@@ -144,6 +144,9 @@ export class ParticleSphere {
 
     this.targetPosX = 0;
     this.targetPosY = 0;
+    this.baseRotY = 0;
+    this.tiltX = 0;
+    this.tiltY = 0;
     this.targetRotX = 0;
     this.targetRotY = 0;
     this.mouseTarget = new THREE.Vector3(0, 0, 1);
@@ -192,8 +195,8 @@ export class ParticleSphere {
 
   _initParticles() {
     const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 2400 : 6800;
-    const radius = isMobile ? 1.4 : 1.75;
+    const count = isMobile ? 650 : 1400;
+    const radius = isMobile ? 1.45 : 1.8;
 
     const positions = new Float32Array(count * 3);
     const scales = new Float32Array(count);
@@ -228,10 +231,10 @@ export class ParticleSphere {
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         uMouse: { value: new THREE.Vector3(0, 0, 1) },
         uMouseActive: { value: 0 },
-        uPointSize: { value: isMobile ? 3.8 : 4.2 },
+        uPointSize: { value: isMobile ? 7.2 : 8.5 },
         uColorA: { value: new THREE.Color("#0284c7") }, // Accent blue (matches "never")
         uColorB: { value: new THREE.Color("#1e293b") }, // Deep slate graphite
-        uOpacity: { value: 0.38 },
+        uOpacity: { value: 0.42 },
       },
     });
 
@@ -296,6 +299,7 @@ export class ParticleSphere {
     if (this.destroyed) return;
     this.rafId = requestAnimationFrame(() => this._animate());
 
+    const delta = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
     this.material.uniforms.uTime.value = elapsed;
 
@@ -305,11 +309,20 @@ export class ParticleSphere {
     this.points.position.x += dx * 0.05;
     this.points.position.y += dy * 0.05;
 
-    // Slow autonomous rotation + subtle tilt toward movement direction
+    // Continuous autonomous rotation & gentle breathing even at rest
+    this.baseRotY += delta * 0.25;
+    const baseRotX = Math.sin(elapsed * 0.3) * 0.2;
+    const breath = 1 + Math.sin(elapsed * 0.9) * 0.035;
+    this.points.scale.setScalar(breath);
+
+    // Subtle cursor/movement tilt layered on top of autonomous rotation
     const moveTiltY = THREE.MathUtils.clamp(dx * 0.12, -0.35, 0.35);
     const moveTiltX = THREE.MathUtils.clamp(-dy * 0.12, -0.3, 0.3);
-    this.points.rotation.y += 0.0007 + (this.targetRotY + moveTiltY - this.points.rotation.y) * 0.05;
-    this.points.rotation.x += (this.targetRotX + moveTiltX - this.points.rotation.x) * 0.05;
+    this.tiltY += (this.targetRotY + moveTiltY - this.tiltY) * 0.05;
+    this.tiltX += (this.targetRotX + moveTiltX - this.tiltX) * 0.05;
+
+    this.points.rotation.y = this.baseRotY + this.tiltY;
+    this.points.rotation.x = baseRotX + this.tiltX;
 
     this.mouseCurrent.lerp(this.mouseTarget, 0.05);
     this.mouseActiveCurrent += (this.mouseActiveTarget - this.mouseActiveCurrent) * 0.05;
