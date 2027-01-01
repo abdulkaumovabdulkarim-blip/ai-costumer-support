@@ -24,6 +24,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vNoise;
   varying float vHover;
   varying float vDepth;
+  varying float vRim;
 
   // Ashima 3D Simplex Noise
   vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
@@ -136,26 +137,31 @@ const VERTEX_SHADER = /* glsl */ `
     vNoise = n * 0.5 + 0.5;
     vHover = hover + speed * 0.25;
     vDepth = smoothstep(-2.0, 2.0, displaced.z);
+    vec3 viewDir = normalize(normalMatrix * dir);
+    vRim = pow(1.0 - abs(viewDir.z), 1.6);
   }
 `;
 
 const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
-  uniform float uOpacity;
 
   varying float vNoise;
   varying float vHover;
   varying float vDepth;
+  varying float vRim;
 
   void main() {
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
 
-    // Crisp, well-defined circular dot with subtle anti-aliased edge
+    // Crisp circular dot with subtle watermark alpha (0.04–0.06 center/back, up to 0.16 on rim & wave crests)
     float strength = smoothstep(0.5, 0.26, d);
     vec3 color = mix(uColorB, uColorA, clamp(vNoise * 0.72 + vHover * 0.3, 0.0, 1.0));
-    float alpha = strength * uOpacity * (0.58 + 0.42 * vDepth);
+    float crest = smoothstep(0.45, 0.95, vNoise);
+    float contour = clamp(vRim * 0.7 + crest * 0.3, 0.0, 1.0);
+    float baseAlpha = mix(0.04, 0.06, vDepth);
+    float alpha = strength * mix(baseAlpha, 0.16, contour * (0.45 + 0.55 * vDepth));
 
     gl_FragColor = vec4(color, alpha);
   }
