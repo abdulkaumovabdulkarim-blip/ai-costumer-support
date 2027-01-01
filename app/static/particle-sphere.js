@@ -1,11 +1,10 @@
 /**
  * ParticleSphere — Interactive 3D particle sphere built with Three.js.
  * Features:
- * - Points + custom ShaderMaterial with 3D Simplex Noise deformation
- * - Cool silver-white to muted steel-blue palette (light & dark theme aware)
- * - Slow autonomous rotation + subtle low-amplitude wave pulsation
- * - Smooth cursor tilt (lerp 0.05) + localized wave relief on hover
- * - Responsive density (reduced on mobile), ResizeObserver, pointer-events: none, clean dispose()
+ * - Smooth world-space cursor following on z = 0 plane (lerp 0.05) + subtle velocity tilt
+ * - Points + custom ShaderMaterial with tight, smooth 3D Simplex Noise waves
+ * - Light-theme tuned NormalBlending (alpha 0.25–0.45), deep slate (#1e293b) + accent blue (#0284c7)
+ * - Responsive density, ResizeObserver, pointer-events: none, clean dispose()
  */
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
@@ -17,7 +16,6 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uPointSize;
 
   attribute float aScale;
-  attribute float aRandom;
 
   varying float vNoise;
   varying float vHover;
@@ -90,27 +88,27 @@ const VERTEX_SHADER = /* glsl */ `
   void main() {
     vec3 dir = normalize(position);
 
-    // Subtle 3D Simplex Noise wave pulsation
-    float n = snoise(dir * 1.45 + vec3(uTime * 0.16, uTime * 0.11, -uTime * 0.09));
-    float detail = snoise(dir * 2.8 - vec3(uTime * 0.08)) * 0.25;
-    float wave = (n + detail) * 0.14;
+    // Smooth, tight 3D Simplex Noise wave preserving a crisp sphere silhouette
+    float n = snoise(dir * 1.15 + vec3(uTime * 0.14, uTime * 0.1, -uTime * 0.08));
+    float detail = snoise(dir * 2.1 - vec3(uTime * 0.07)) * 0.18;
+    float wave = (n + detail) * 0.095;
 
-    // Gentle cursor-localized relief deformation
+    // Gentle cursor-localized relief
     float distToMouse = distance(dir, normalize(uMouse + vec3(0.0001)));
-    float hover = exp(-distToMouse * distToMouse * 4.5) * uMouseActive;
-    float relief = hover * 0.18;
+    float hover = exp(-distToMouse * distToMouse * 4.8) * uMouseActive;
+    float relief = hover * 0.11;
 
     vec3 displaced = position + dir * (wave + relief);
 
     vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
     gl_Position = projectionMatrix * mvPosition;
 
-    float size = uPointSize * aScale * uPixelRatio * (3.4 / max(-mvPosition.z, 1.0));
-    gl_PointSize = clamp(size, 1.2, 9.0);
+    float size = uPointSize * aScale * uPixelRatio * (3.6 / max(-mvPosition.z, 1.0));
+    gl_PointSize = clamp(size, 1.2, 7.5);
 
     vNoise = n * 0.5 + 0.5;
     vHover = hover;
-    vDepth = smoothstep(-2.4, 2.2, displaced.z);
+    vDepth = smoothstep(-2.0, 2.0, displaced.z);
   }
 `;
 
@@ -127,23 +125,25 @@ const FRAGMENT_SHADER = /* glsl */ `
     float d = length(gl_PointCoord - vec2(0.5));
     if (d > 0.5) discard;
 
-    // Soft glowing circular dot
-    float strength = pow(1.0 - smoothstep(0.0, 0.5, d), 1.85);
-    vec3 color = mix(uColorB, uColorA, clamp(vNoise * 0.78 + vHover * 0.35, 0.0, 1.0));
-    float alpha = strength * uOpacity * (0.38 + 0.62 * vDepth);
+    float strength = pow(1.0 - smoothstep(0.0, 0.5, d), 1.6);
+    vec3 color = mix(uColorB, uColorA, clamp(vNoise * 0.72 + vHover * 0.3, 0.0, 1.0));
+    // Keep alpha in subtle 0.25–0.45 range so hero typography stays crisp
+    float alpha = strength * uOpacity * (0.62 + 0.38 * vDepth);
 
     gl_FragColor = vec4(color, alpha);
   }
 `;
 
 export class ParticleSphere {
-  constructor(container, options = {}) {
+  constructor(container) {
     this.container = container;
-    this.theme = options.theme || document.documentElement.dataset.theme || "light";
     this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     this.rafId = null;
     this.destroyed = false;
+
+    this.targetPosX = 0;
+    this.targetPosY = 0;
     this.targetRotX = 0;
     this.targetRotY = 0;
     this.mouseTarget = new THREE.Vector3(0, 0, 1);
@@ -170,7 +170,7 @@ export class ParticleSphere {
     const height = this.container.clientHeight || window.innerHeight;
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    this.camera.position.set(0, 0, 5.4);
+    this.camera.position.set(0, 0, 6.2);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -192,54 +192,46 @@ export class ParticleSphere {
 
   _initParticles() {
     const isMobile = window.innerWidth < 768;
-    const count = isMobile ? 2200 : 6200;
-    const radius = isMobile ? 1.55 : 1.95;
+    const count = isMobile ? 2400 : 6800;
+    const radius = isMobile ? 1.4 : 1.75;
 
     const positions = new Float32Array(count * 3);
     const scales = new Float32Array(count);
-    const randoms = new Float32Array(count);
 
-    // Fibonacci sphere distribution for even, organic coverage
+    // Dense Fibonacci sphere with minimal radial jitter for a crisp silhouette
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < count; i++) {
       const y = 1 - (i / (count - 1)) * 2;
       const r = Math.sqrt(Math.max(0, 1 - y * y));
       const theta = goldenAngle * i;
 
-      const jitter = 0.97 + Math.random() * 0.06;
+      const jitter = 0.992 + Math.random() * 0.016;
       positions[i * 3] = Math.cos(theta) * r * radius * jitter;
       positions[i * 3 + 1] = y * radius * jitter;
       positions[i * 3 + 2] = Math.sin(theta) * r * radius * jitter;
 
-      scales[i] = 0.55 + Math.random() * 0.95;
-      randoms[i] = Math.random();
+      scales[i] = 0.65 + Math.random() * 0.65;
     }
 
     this.geometry = new THREE.BufferGeometry();
     this.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     this.geometry.setAttribute("aScale", new THREE.BufferAttribute(scales, 1));
-    this.geometry.setAttribute("aRandom", new THREE.BufferAttribute(randoms, 1));
-
-    const isLight = this.theme === "light";
-    // Cool silver-white to muted steel-blue (adapted for contrast on light vs dark)
-    const colorA = isLight ? new THREE.Color("#8fb0d1") : new THREE.Color("#e6eff8");
-    const colorB = isLight ? new THREE.Color("#3b5f87") : new THREE.Color("#5b7fa6");
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
       depthWrite: false,
-      blending: isLight ? THREE.NormalBlending : THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       uniforms: {
         uTime: { value: 0 },
         uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
         uMouse: { value: new THREE.Vector3(0, 0, 1) },
         uMouseActive: { value: 0 },
-        uPointSize: { value: isMobile ? 4.2 : 4.8 },
-        uColorA: { value: colorA },
-        uColorB: { value: colorB },
-        uOpacity: { value: isLight ? 0.55 : 0.72 },
+        uPointSize: { value: isMobile ? 3.8 : 4.2 },
+        uColorA: { value: new THREE.Color("#0284c7") }, // Accent blue (matches "never")
+        uColorB: { value: new THREE.Color("#1e293b") }, // Deep slate graphite
+        uOpacity: { value: 0.38 },
       },
     });
 
@@ -251,23 +243,34 @@ export class ParticleSphere {
     this._onPointerMove = (e) => {
       const rect = this.container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
+
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
 
-      this.targetRotY = nx * 0.35;
-      this.targetRotX = -ny * 0.25;
+      // Project [-1, 1] cursor coordinates to world-space on z = 0 plane
+      const vFov = THREE.MathUtils.degToRad(this.camera.fov);
+      const viewHeight = 2 * Math.tan(vFov / 2) * this.camera.position.z;
+      const viewWidth = viewHeight * this.camera.aspect;
+
+      this.targetPosX = nx * (viewWidth * 0.5);
+      this.targetPosY = ny * (viewHeight * 0.5);
+
+      this.targetRotY = nx * 0.32;
+      this.targetRotX = -ny * 0.24;
       this.mouseTarget.set(nx, ny, 0.85).normalize();
       this.mouseActiveTarget = 1;
     };
 
     this._onPointerLeave = () => {
+      this.targetPosX = 0;
+      this.targetPosY = 0;
       this.targetRotX = 0;
       this.targetRotY = 0;
       this.mouseActiveTarget = 0;
     };
 
     window.addEventListener("pointermove", this._onPointerMove, { passive: true });
-    window.addEventListener("pointerleave", this._onPointerLeave, { passive: true });
+    document.addEventListener("pointerleave", this._onPointerLeave, { passive: true });
 
     this._resizeObserver = new ResizeObserver(() => this._resize());
     this._resizeObserver.observe(this.container);
@@ -296,9 +299,17 @@ export class ParticleSphere {
     const elapsed = this.clock.getElapsedTime();
     this.material.uniforms.uTime.value = elapsed;
 
-    // Smooth cursor tilt (lerp 0.05) + slow autonomous rotation
-    this.points.rotation.y += 0.0008 + (this.targetRotY - this.points.rotation.y) * 0.05;
-    this.points.rotation.x += (this.targetRotX - this.points.rotation.x) * 0.05;
+    // Smooth inertial follow on z = 0 plane (lerp 0.05)
+    const dx = this.targetPosX - this.points.position.x;
+    const dy = this.targetPosY - this.points.position.y;
+    this.points.position.x += dx * 0.05;
+    this.points.position.y += dy * 0.05;
+
+    // Slow autonomous rotation + subtle tilt toward movement direction
+    const moveTiltY = THREE.MathUtils.clamp(dx * 0.12, -0.35, 0.35);
+    const moveTiltX = THREE.MathUtils.clamp(-dy * 0.12, -0.3, 0.3);
+    this.points.rotation.y += 0.0007 + (this.targetRotY + moveTiltY - this.points.rotation.y) * 0.05;
+    this.points.rotation.x += (this.targetRotX + moveTiltX - this.points.rotation.x) * 0.05;
 
     this.mouseCurrent.lerp(this.mouseTarget, 0.05);
     this.mouseActiveCurrent += (this.mouseActiveTarget - this.mouseActiveCurrent) * 0.05;
@@ -312,7 +323,7 @@ export class ParticleSphere {
     this.destroyed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
     window.removeEventListener("pointermove", this._onPointerMove);
-    window.removeEventListener("pointerleave", this._onPointerLeave);
+    document.removeEventListener("pointerleave", this._onPointerLeave);
     if (this._resizeObserver) this._resizeObserver.disconnect();
 
     if (this.geometry) this.geometry.dispose();
