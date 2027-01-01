@@ -1,10 +1,18 @@
 /* Verity landing — Lenis smooth scroll + staggered IntersectionObserver reveals. */
 (function () {
+  const header = document.querySelector(".site-header");
   const hero = document.querySelector(".hero");
   const reveals = document.querySelectorAll(".reveal");
   const table = document.querySelector(".compare-table");
   const rows = table ? Array.from(table.querySelectorAll("tbody tr")) : [];
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Adaptive glassmorphism header on scroll */
+  if (header) {
+    const syncHeader = () => header.classList.toggle("scrolled", window.scrollY >= 20);
+    syncHeader();
+    window.addEventListener("scroll", syncHeader, { passive: true });
+  }
 
   if (reduce) {
     if (hero) hero.classList.add("in");
