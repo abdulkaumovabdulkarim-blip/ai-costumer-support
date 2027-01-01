@@ -275,8 +275,8 @@ export class ParticleSphere {
         uVelocity: { value: new THREE.Vector3(0, 0, 0) },
         uSpeed: { value: 0 },
         uPointSize: { value: isMobile ? 7.2 : 8.5 },
-        uColorA: { value: new THREE.Color("#0284c7") }, // Accent blue (matches "never")
-        uColorB: { value: new THREE.Color("#1e293b") }, // Deep slate graphite
+        uColorA: { value: new THREE.Color("#38bdf8") }, // Bright sky blue
+        uColorB: { value: new THREE.Color("#0284c7") }, // Rich brand blue
         uOpacity: { value: 0.42 },
       },
     });

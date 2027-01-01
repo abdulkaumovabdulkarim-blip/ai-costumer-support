@@ -2,7 +2,7 @@
    Palette from the logo: pure black #04060A, white, cyan #00D4FF. */
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: #ffffff; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 
@@ -20,7 +20,7 @@ html.lenis, html.lenis body { height: auto; }
 body {
   margin: 0;
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -81,11 +81,21 @@ img { display: block; }
 }
 .header-nav .nav-cta:hover { border-color: var(--accent); }
 
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -20;
+  background:
+    radial-gradient(ellipse 68% 52% at 50% 34%, rgba(219, 234, 254, 0.52) 0%, rgba(224, 242, 254, 0.34) 38%, rgba(240, 249, 255, 0.14) 64%, transparent 86%),
+    radial-gradient(ellipse 46% 38% at 32% 24%, rgba(224, 242, 254, 0.42) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 38% at 68% 40%, rgba(219, 234, 254, 0.36) 0%, transparent 72%);
+}
 .global-sphere {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
+  z-index: -10;
 }
 main, .section, .closing, .site-footer {
   position: relative;
@@ -110,8 +120,6 @@ main, .section, .closing, .site-footer {
   flex-direction: column;
   align-items: center;
   padding: 24px 32px;
-  border-radius: 28px;
-  background: radial-gradient(ellipse 70% 65% at 50% 50%, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0) 100%);
 }
 .hero-title {
   margin: 0;
