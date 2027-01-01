@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verity — Support that never invents a price</title>
-  <link rel="icon" type="image/png" href="/static/favicon.png?v=8" />
+  <link rel="icon" type="image/png" href="/static/favicon.png?v=10" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/static/landing.css?v=9" />
+  <link rel="stylesheet" href="/static/landing.css?v=10" />
 </head>
 <body class="opt-a">
   <header class="site-header">
     <a href="#" class="brand" aria-label="Verity home">
-      <img src="/static/logo.png?v=8" alt="" width="30" height="25" />
+      <img src="/static/logo-dark.png?v=10" alt="" width="30" height="25" />
       <span>Verity</span>
     </a>
 
@@ -34,11 +34,14 @@
 
   <main>
     <section class="hero">
-      <h1 class="hero-title">Support that <em>never</em><br />invents a price.</h1>
-      <p class="hero-sub">AI answers from your live database.</p>
-      <div class="hero-ctas">
-        <a href="/demo" class="btn btn-primary">Open Live Demo</a>
-        <a href="/setup" class="btn btn-ghost">Create Your Store</a>
+      <div class="hero-canvas" id="particle-sphere" aria-hidden="true"></div>
+      <div class="hero-content">
+        <h1 class="hero-title">Support that <em>never</em><br />invents a price.</h1>
+        <p class="hero-sub">AI answers from your live database.</p>
+        <div class="hero-ctas">
+          <a href="/demo" class="btn btn-primary">Open Live Demo</a>
+          <a href="/setup" class="btn btn-ghost">Create Your Store</a>
+        </div>
       </div>
     </section>
 
@@ -162,6 +165,14 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js" defer></script>
-  <script src="/static/landing.js?v=9" defer></script>
+  <script src="/static/landing.js?v=10" defer></script>
+  <script type="module">
+    import { ParticleSphere } from "/static/particle-sphere.js?v=10";
+    const mount = document.getElementById("particle-sphere");
+    if (mount) {
+      const sphere = new ParticleSphere(mount, { theme: "light" });
+      window.addEventListener("pagehide", () => sphere.destroy(), { once: true });
+    }
+  </script>
 </body>
 </html>
