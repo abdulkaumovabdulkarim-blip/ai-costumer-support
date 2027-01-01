@@ -136,7 +136,8 @@ img { display: block; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 28px;
+  padding: 15px 42px;
+  min-width: 240px;
   border-radius: 999px;
   font: 500 14.5px "Plus Jakarta Sans", sans-serif;
   letter-spacing: -0.005em;
