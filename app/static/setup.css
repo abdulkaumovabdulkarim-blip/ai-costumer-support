@@ -1,10 +1,27 @@
-/* Verity Store Setup Studio (/setup) */
+/* Verity Store Setup Studio (/setup) — Unified Light Minimalist Theme */
+
+body {
+  background:
+    radial-gradient(ellipse 68% 36% at 50% 0%, rgba(224, 242, 254, 0.45) 0%, rgba(240, 249, 255, 0.16) 52%, transparent 78%),
+    #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
 .setup-container {
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
   padding: 0 28px;
+}
+
+.setup-card,
+.preset-card,
+.setup-section {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .setup-header {

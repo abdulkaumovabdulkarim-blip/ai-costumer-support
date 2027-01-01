@@ -4,51 +4,12 @@
    ========================================================================== */
 
 :root {
-  /* Fonts */
+  /* Fonts — unified Plus Jakarta Sans across the entire platform */
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-serif: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Default Dark Theme — Derived directly from Verity Logo
-     Midnight Navy (#000725), Cobalt Blue (#002C93), Electric Cyan (#00C0FC), Ice White (#FBFBFD) */
-  --bg: #03081a;
-  --surface: #071029;
-  --surface-alt: #0c183b;
-  --surface-inset: #112250;
-  --border: #192b59;
-  --border-strong: #27407d;
-
-  --ink: #fbfbfd;
-  --ink-secondary: #c2cfe8;
-  --ink-muted: #8b9dc2;
-
-  --accent: #00c0fc;
-  --accent-hover: #38d2ff;
-  --accent-ink: #000725;
-  --accent-soft: rgba(0, 192, 252, 0.12);
-  --accent-border: rgba(0, 192, 252, 0.34);
-  --brand-cobalt: #002c93;
-
-  --signal: #ff6b57;
-  --signal-soft: rgba(255, 107, 87, 0.13);
-
-  --ochre: #fbbf24;
-  --ochre-soft: rgba(251, 191, 36, 0.13);
-
-  --ok: #22d3a6;
-  --ok-soft: rgba(34, 211, 166, 0.12);
-
-  /* Radii — restrained & architectural */
-  --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 10px;
-
-  /* Minimal elevation strictly for overlays */
-  --shadow-overlay: 0 28px 70px rgba(0, 4, 18, 0.72);
-}
-
-[data-theme="light"] {
+  /* Unified Light Minimalist Design System (Verity) */
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-alt: #f1f5f9;
@@ -76,9 +37,13 @@
   --ok: #0284c7;
   --ok-soft: rgba(2, 132, 199, 0.08);
 
+  /* Radii */
+  --r-xs: 6px;
+  --r-sm: 10px;
   --r-md: 12px;
   --r-lg: 16px;
 
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-overlay: 0 24px 60px rgba(15, 23, 42, 0.14);
 }
 
@@ -142,44 +107,47 @@ img, svg {
   object-fit: contain;
 }
 .brand-lockup .brand-sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--ink-muted);
   display: block;
   margin-top: 1px;
 }
 
-/* Buttons — crisp hierarchy, zero mushy glows */
+/* Buttons — unified with Verity landing page */
 .btn-solid,
 .btn-outline,
 .btn-quiet,
 .theme-btn {
   font-family: var(--font-sans);
   font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  border-radius: var(--r-sm);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  border-radius: 999px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: transform 0.18s ease-out, background-color 0.18s ease-out, border-color 0.18s ease-out, color 0.18s ease-out, box-shadow 0.18s ease-out;
   white-space: nowrap;
 }
 
 .btn-solid {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border: 1px solid var(--accent);
-  padding: 10px 18px;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #0f172a;
+  padding: 10px 20px;
 }
 .btn-solid:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: #1e293b;
+  border-color: #1e293b;
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.28);
+}
+.btn-solid:active {
+  transform: scale(0.98);
 }
 .btn-solid:disabled {
   opacity: 0.5;
@@ -187,14 +155,17 @@ img, svg {
 }
 
 .btn-outline {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--border-strong);
-  padding: 10px 18px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  padding: 10px 20px;
 }
 .btn-outline:hover {
-  border-color: var(--ink);
-  background: var(--surface-alt);
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+.btn-outline:active {
+  transform: scale(0.98);
 }
 
 .btn-quiet {
