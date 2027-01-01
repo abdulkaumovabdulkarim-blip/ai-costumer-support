@@ -205,6 +205,45 @@ async function loadOverview() {
   }
 }
 
+function buildMonotonePath(pts) {
+  if (!pts.length) return "";
+  if (pts.length === 1) return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+
+  const n = pts.length;
+  const dx = [];
+  const dy = [];
+  const m = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(pts[i + 1].x - pts[i].x);
+    dy.push(pts[i + 1].y - pts[i].y);
+    m.push(dy[i] / (dx[i] || 1));
+  }
+
+  const c1 = new Array(n).fill(0);
+  c1[0] = m[0];
+  c1[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (m[i - 1] * m[i] <= 0) {
+      c1[i] = 0;
+    } else {
+      c1[i] = (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+    }
+  }
+
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[i];
+    const p1 = pts[i + 1];
+    const step = dx[i] / 3;
+    const cp1x = p0.x + step;
+    const cp1y = p0.y + c1[i] * step;
+    const cp2x = p1.x - step;
+    const cp2y = p1.y - c1[i + 1] * step;
+    d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+  }
+  return d;
+}
+
 function renderVolumeChart(series) {
   const wrap = document.getElementById("volume-chart");
   if (!series.length) {
@@ -212,53 +251,125 @@ function renderVolumeChart(series) {
     return;
   }
   const width = 640;
-  const height = 216;
-  const padL = 32;
-  const padR = 16;
-  const padT = 16;
-  const padB = 30;
-  const maxVal = Math.max(2, ...series.map((d) => Math.max(d.incoming, d.resolved)));
+  const height = 224;
+  const padL = 34;
+  const padR = 18;
+  const padT = 18;
+  const padB = 32;
+  const baseY = height - padB;
+  const rawMax = Math.max(2, ...series.map((d) => Math.max(d.incoming, d.resolved)));
+  const maxVal = Math.ceil(rawMax);
 
   const xStep = (width - padL - padR) / Math.max(1, series.length - 1);
   const toX = (i) => padL + i * xStep;
-  const toY = (v) => padT + (1 - v / maxVal) * (height - padT - padB);
+  const toY = (v) => padT + (1 - v / maxVal) * (baseY - padT);
 
-  const linePath = (key) =>
-    series.map((d, i) => `${i === 0 ? "M" : "L"}${toX(i).toFixed(1)},${toY(d[key]).toFixed(1)}`).join(" ");
+  const incomingPts = series.map((d, i) => ({ x: toX(i), y: toY(d.incoming) }));
+  const resolvedPts = series.map((d, i) => ({ x: toX(i), y: toY(d.resolved) }));
 
-  const gridLines = [0, 0.5, 1]
-    .map((ratio) => {
-      const y = (padT + ratio * (height - padT - padB)).toFixed(1);
-      const val = Math.round(maxVal * (1 - ratio));
-      return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="var(--border)" />
-              <text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--ink-muted)">${val}</text>`;
+  const incomingPath = buildMonotonePath(incomingPts);
+  const resolvedPath = buildMonotonePath(resolvedPts);
+  const resolvedArea = `${resolvedPath} L${resolvedPts[resolvedPts.length - 1].x.toFixed(1)},${baseY.toFixed(1)} L${resolvedPts[0].x.toFixed(1)},${baseY.toFixed(1)} Z`;
+
+  // Integer-only Y-axis ticks (unique, clean)
+  const tickCount = Math.min(4, maxVal);
+  const tickVals = Array.from(
+    new Set(Array.from({ length: tickCount + 1 }, (_, idx) => Math.round((maxVal * idx) / tickCount)))
+  );
+  const gridLines = tickVals
+    .map((val) => {
+      const y = toY(val).toFixed(1);
+      return `<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" class="chart-grid-line" />
+              <text x="${padL - 10}" y="${Number(y) + 4}" text-anchor="end" font-size="11" font-family="Plus Jakarta Sans, sans-serif" fill="#64748b">${val}</text>`;
     })
     .join("");
 
   const labels = series
     .map(
       (d, i) =>
-        `<text x="${toX(i).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" fill="var(--ink-muted)">${esc(d.label)}</text>`
+        `<text x="${toX(i).toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="11.5" font-family="Plus Jakarta Sans, sans-serif" fill="#64748b">${esc(d.label)}</text>`
     )
     .join("");
 
-  const dots = (key, color) =>
-    series
-      .map(
-        (d, i) =>
-          `<circle cx="${toX(i).toFixed(1)}" cy="${toY(d[key]).toFixed(1)}" r="3.5" fill="${color}" stroke="var(--surface)" stroke-width="2"><title>${esc(d.date)}: ${d[key]}</title></circle>`
-      )
-      .join("");
+  const hitZones = series
+    .map((d, i) => {
+      const cx = toX(i);
+      const half = xStep / 2;
+      const x = Math.max(padL, cx - half);
+      const w = Math.min(width - padR, cx + half) - x;
+      return `<rect class="chart-hit" data-idx="${i}" x="${x.toFixed(1)}" y="${padT}" width="${Math.max(12, w).toFixed(1)}" height="${(baseY - padT).toFixed(1)}" fill="transparent" />`;
+    })
+    .join("");
 
   wrap.innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" class="chart-svg" role="img" aria-label="7-day conversation volume chart">
-      ${gridLines}
-      <path d="${linePath("resolved")}" fill="none" stroke="var(--ink-muted)" stroke-width="1.8" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="${linePath("incoming")}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      ${dots("resolved", "var(--ink-muted)")}
-      ${dots("incoming", "var(--accent)")}
-      ${labels}
-    </svg>`;
+    <div class="chart-stage">
+      <svg viewBox="0 0 ${width} ${height}" class="chart-svg" role="img" aria-label="7-day conversation volume chart">
+        <defs>
+          <linearGradient id="resolvedAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        <path d="${resolvedArea}" fill="url(#resolvedAreaGrad)" />
+        <path d="${incomingPath}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="${resolvedPath}" fill="none" stroke="#0284c7" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+        <g class="chart-hover-group" style="display:none">
+          <line class="chart-hover-guide" x1="0" y1="${padT}" x2="0" y2="${baseY}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3" />
+          <circle class="chart-dot-incoming" cx="0" cy="0" r="4.5" fill="#94a3b8" stroke="#ffffff" stroke-width="2" />
+          <circle class="chart-dot-resolved" cx="0" cy="0" r="5" fill="#0284c7" stroke="#ffffff" stroke-width="2.2" />
+        </g>
+        ${labels}
+        ${hitZones}
+      </svg>
+      <div class="chart-tooltip" hidden></div>
+    </div>`;
+
+  const stage = wrap.querySelector(".chart-stage");
+  const hoverGroup = wrap.querySelector(".chart-hover-group");
+  const guide = wrap.querySelector(".chart-hover-guide");
+  const dotIn = wrap.querySelector(".chart-dot-incoming");
+  const dotRes = wrap.querySelector(".chart-dot-resolved");
+  const tooltip = wrap.querySelector(".chart-tooltip");
+
+  wrap.querySelectorAll(".chart-hit").forEach((rect) => {
+    rect.addEventListener("pointerenter", () => {
+      const i = Number(rect.dataset.idx);
+      const d = series[i];
+      const ip = incomingPts[i];
+      const rp = resolvedPts[i];
+
+      hoverGroup.style.display = "";
+      guide.setAttribute("x1", rp.x.toFixed(1));
+      guide.setAttribute("x2", rp.x.toFixed(1));
+      dotIn.setAttribute("cx", ip.x.toFixed(1));
+      dotIn.setAttribute("cy", ip.y.toFixed(1));
+      dotRes.setAttribute("cx", rp.x.toFixed(1));
+      dotRes.setAttribute("cy", rp.y.toFixed(1));
+
+      tooltip.innerHTML = `
+        <div class="chart-tt-date">${esc(d.date || d.label)}</div>
+        <div class="chart-tt-row">
+          <span class="chart-tt-dot" style="background:#0284c7"></span>
+          <span>AI / Resolved</span>
+          <strong>${d.resolved}</strong>
+        </div>
+        <div class="chart-tt-row">
+          <span class="chart-tt-dot" style="background:#94a3b8"></span>
+          <span>Incoming</span>
+          <strong>${d.incoming}</strong>
+        </div>`;
+      tooltip.hidden = false;
+
+      const pctX = (rp.x / width) * 100;
+      tooltip.style.left = `${Math.min(78, Math.max(18, pctX))}%`;
+    });
+  });
+
+  stage.addEventListener("pointerleave", () => {
+    hoverGroup.style.display = "none";
+    tooltip.hidden = true;
+  });
 }
 
 function renderGuardrails(items) {
