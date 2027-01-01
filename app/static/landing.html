@@ -4,21 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Verity — Support that never invents a price</title>
-  <link rel="icon" type="image/png" href="/static/favicon.png?v=6" />
+  <link rel="icon" type="image/png" href="/static/favicon.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/static/landing.css?v=7" />
+  <link rel="stylesheet" href="/static/landing.css?v=8" />
 </head>
 <body class="opt-a">
   <header class="site-header">
-    <a href="/" class="brand" aria-label="Verity home">
-      <img src="/static/logo.png?v=6" alt="" width="30" height="25" />
+    <a href="#" class="brand" aria-label="Verity home">
+      <img src="/static/logo.png?v=8" alt="" width="30" height="25" />
       <span>Verity</span>
     </a>
+
+    <nav class="section-nav" aria-label="Page sections">
+      <a href="#how-we-work">How we work</a>
+      <a href="#why-verity">Why Verity</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
     <nav class="header-nav" aria-label="Primary">
       <a href="/docs" target="_blank" rel="noopener">Docs</a>
       <a href="/demo" class="nav-cta">Open Live Demo</a>
@@ -35,21 +42,82 @@
       </div>
     </section>
 
-    <section class="steps" id="how-it-works">
-      <div class="step reveal">
-        <span class="step-num">01</span>
-        <h2>Connect</h2>
-        <p>Add your catalog and FAQ.</p>
+    <section class="section" id="how-we-work">
+      <div class="section-head reveal">
+        <span class="eyebrow">How we work</span>
+        <h2>Launch your store in four steps.</h2>
       </div>
-      <div class="step reveal">
-        <span class="step-num">02</span>
-        <h2>Verify</h2>
-        <p>Every price is checked against your data.</p>
+      <div class="steps-grid">
+        <div class="step reveal">
+          <span class="step-num">01</span>
+          <h3>Create store</h3>
+          <p>Set your store name, currency, and welcome message.</p>
+        </div>
+        <div class="step reveal">
+          <span class="step-num">02</span>
+          <h3>Add catalog &amp; FAQ</h3>
+          <p>Upload products, live prices, stock counts, and policies.</p>
+        </div>
+        <div class="step reveal">
+          <span class="step-num">03</span>
+          <h3>Connect Telegram</h3>
+          <p>Paste your bot token and link your manager chat.</p>
+        </div>
+        <div class="step reveal">
+          <span class="step-num">04</span>
+          <h3>Go live</h3>
+          <p>Verity replies from your database and escalates edge cases.</p>
+        </div>
       </div>
-      <div class="step reveal">
-        <span class="step-num">03</span>
-        <h2>Escalate</h2>
-        <p>Hard questions go to a human.</p>
+    </section>
+
+    <section class="section" id="why-verity">
+      <div class="section-head reveal">
+        <span class="eyebrow">Why Verity</span>
+        <h2>Live agent vs. Verity.</h2>
+      </div>
+      <div class="compare-wrap reveal">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Live Person</th>
+              <th class="col-verity">Verity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Response time</td>
+              <td>5 – 30 minutes</td>
+              <td class="col-verity">&lt; 2 seconds</td>
+            </tr>
+            <tr>
+              <td>Availability</td>
+              <td>Business hours</td>
+              <td class="col-verity">24 / 7 / 365</td>
+            </tr>
+            <tr>
+              <td>Price &amp; stock accuracy</td>
+              <td>Manual lookup</td>
+              <td class="col-verity">100% verified from DB</td>
+            </tr>
+            <tr>
+              <td>Concurrent chats</td>
+              <td>3 – 5 at once</td>
+              <td class="col-verity">Unlimited</td>
+            </tr>
+            <tr>
+              <td>Monthly cost</td>
+              <td>$1,500+ per agent</td>
+              <td class="col-verity">Fraction of one salary</td>
+            </tr>
+            <tr>
+              <td>Complex &amp; refund cases</td>
+              <td>Handled manually</td>
+              <td class="col-verity">Auto-escalated to manager</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -62,11 +130,37 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <span>Verity · Portfolio MVP</span>
-    <a href="https://github.com/abdulkaumovabdulkarim-blip/ai-costumer-support" target="_blank" rel="noopener">GitHub</a>
+  <footer class="site-footer" id="contact">
+    <div class="contact-inner reveal">
+      <span class="eyebrow">Contact</span>
+      <div class="contact-list">
+        <div class="contact-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5" />
+            <circle cx="12" cy="12" r="4" />
+            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span class="contact-label">Instagram</span>
+          <span class="contact-value">@verity.support</span>
+        </div>
+        <div class="contact-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 3L2 11l7 2.5L19 6l-7.5 9.5L11 21l3.5-3.5L19 20l2-17z" />
+          </svg>
+          <span class="contact-label">Telegram</span>
+          <span class="contact-value">@verity_support</span>
+        </div>
+        <div class="contact-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span class="contact-label">Phone</span>
+          <span class="contact-value">+1 (415) 890-4210</span>
+        </div>
+      </div>
+    </div>
   </footer>
 
-  <script src="/static/landing.js?v=7" defer></script>
+  <script src="/static/landing.js?v=8" defer></script>
 </body>
 </html>
