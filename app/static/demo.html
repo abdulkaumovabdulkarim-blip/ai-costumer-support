@@ -12,7 +12,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/tokens.css?v=19" />
-  <link rel="stylesheet" href="/static/demo.css?v=20" />
+  <link rel="stylesheet" href="/static/demo.css?v=21" />
 </head>
 <body>
   <div class="workspace-shell">
@@ -23,7 +23,7 @@
           <img src="/static/logo.png?v=3" alt="Verity logo" width="30" height="30" />
           <div>
             <span>Verity</span>
-            <span class="brand-sub">WORKSPACE</span>
+            <span class="brand-sub">Workspace</span>
           </div>
         </a>
         <button class="sidebar-close" id="sidebar-close" aria-label="Close navigation">✕</button>
@@ -31,7 +31,7 @@
 
       <div class="store-box">
         <div class="store-box-head">
-          <span class="mono store-kicker">ACTIVE STORE</span>
+          <span class="store-kicker">Active store</span>
           <a href="/setup" class="store-switch-link">Switch →</a>
         </div>
         <strong id="sidebar-store-name">Acme Sneakers</strong>
@@ -39,7 +39,7 @@
       </div>
 
       <nav class="nav-list" aria-label="Workspace navigation">
-        <span class="nav-section-label mono">OPERATIONS</span>
+        <span class="nav-section-label">Operations</span>
         <button class="nav-item active" data-view="overview">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
           <span>Overview</span>
@@ -55,7 +55,7 @@
           <span class="nav-count mono signal" id="badge-open-escalations">0</span>
         </button>
 
-        <span class="nav-section-label mono">SOURCE OF TRUTH</span>
+        <span class="nav-section-label">Source of truth</span>
         <button class="nav-item" data-view="catalog">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           <span>Catalog</span>
@@ -67,7 +67,7 @@
       </nav>
 
       <div class="sidebar-channels">
-        <span class="nav-section-label mono">CHANNELS</span>
+        <span class="nav-section-label">Channels</span>
         <div class="channel-line">
           <span class="status-dot warn" id="tg-status-dot"></span>
           <span>Telegram Bot</span>
@@ -122,22 +122,22 @@
           <!-- Unified Hairline KPI Strip -->
           <div class="kpi-strip">
             <div class="kpi-cell">
-              <span class="kpi-label mono">OPEN CONVERSATIONS</span>
+              <span class="kpi-label">Open conversations</span>
               <span class="kpi-num" id="kpi-open-convs">0</span>
               <span class="kpi-note" id="kpi-total-convs">0 total threads</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label mono">AI RESOLUTION RATE</span>
+              <span class="kpi-label">AI resolution rate</span>
               <span class="kpi-num accent" id="kpi-ai-rate">0%</span>
               <span class="kpi-note">Grounded in live DB</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label mono">OPEN ESCALATIONS</span>
+              <span class="kpi-label">Open escalations</span>
               <span class="kpi-num" id="kpi-escalations">0</span>
               <span class="kpi-note">Queued for manager</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label mono">AVG RESPONSE LATENCY</span>
+              <span class="kpi-label">Avg response latency</span>
               <span class="kpi-num" id="kpi-latency">0ms</span>
               <span class="kpi-note" id="kpi-catalog-summary">0 SKUs indexed</span>
             </div>
