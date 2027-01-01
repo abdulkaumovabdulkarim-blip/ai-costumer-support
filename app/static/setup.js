@@ -22,12 +22,12 @@ function showToast(message, type = "info") {
 }
 
 function initTheme() {
-  const saved = localStorage.getItem("verity_theme_v2") || "dark";
+  const saved = localStorage.getItem("verity_theme_v3") || "light";
   document.documentElement.setAttribute("data-theme", saved);
   document.getElementById("theme-toggle").addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("verity_theme_v2", next);
+    localStorage.setItem("verity_theme_v3", next);
   });
 }
 
